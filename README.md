@@ -1,8 +1,8 @@
 ﻿# Aura Desk
 
-Papéis de parede animados para Windows. Funciona sem Wallpaper Engine e sem conta Steam.
+Papéis de parede animados para Windows e Android. Funciona sem Wallpaper Engine e sem conta Steam.
 
-**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.0.0/AuraDesk-Windows-x64.zip)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
+**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.0.0/AuraDesk-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/android-v1.0.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
 
 ![Biblioteca do Aura Desk com as quatro paisagens originais](images/windows.png)
 
@@ -32,7 +32,22 @@ O acesso à Oficina é opcional. A galeria consulta as páginas públicas da Ste
 
 A versão inicial usa uma área panorâmica para os monitores. Não inclui renderizador de cenas proprietárias, editor de malhas, rigging de personagens ou integração RGB. O custo de reprodução depende da mídia, do codec e do hardware.
 
-## Compilar
+## Android 8 ou superior
+
+<p align="center"><img src="images/android.png" width="310" alt="Tela do Aura Desk instalada num Samsung"></p>
+
+1. Instale o APK. Escolha uma paisagem ou toque em **Importar** para usar uma foto ou vídeo do aparelho.
+2. Para imagens, ajuste chuva, faíscas, neve, relógio, modo noturno e limite de 12, 24, 30 ou 60 FPS. O modo noturno escurece o fundo das 19h às 7h.
+3. Toque em **Definir papel de parede** e confirme na prévia do sistema. A tela de bloqueio depende do fabricante.
+4. O Android pausa o serviço quando o fundo não está visível. Vídeos tocam em loop, sem som e sem os efeitos de imagem. Mantenha o arquivo escolhido no dispositivo.
+
+O app móvel funciona offline e não pede acesso à internet. A versão inicial não inclui Oficina, áudio reativo, páginas web nem playlists. A prévia animada foi testada em um Samsung SM-A175F.
+
+### Compilar o Android
+
+Execute `powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1` com JDK 17, Android SDK 35 e Build Tools 35.0.0 instalados. O script gera `%TEMP%\AuraDesk-Android.apk` e usa uma chave de assinatura local em `%USERPROFILE%\.android\AuraDesk`. Preserve a chave para atualizações da sua própria compilação. Nunca a envie ao repositório.
+
+## Compilar o Windows
 
 Em um PowerShell no Windows x64, execute `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1`. O script verifica os hashes dos pacotes do NuGet e usa o compilador do .NET Framework do Windows. Feche o aplicativo pela bandeja antes de substituir uma versão em execução.
 

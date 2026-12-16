@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.gabrielmsorensen.auradesk" android:versionCode="1" android:versionName="1.0">
+<uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+<uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
+<application android:allowBackup="false" android:label="Aura Desk" android:icon="@drawable/ic_aura" android:theme="@android:style/Theme.Material.NoActionBar" android:hardwareAccelerated="true">
+<activity android:name=".Main" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<service android:name=".AuraWallpaper" android:label="Aura Desk" android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+<intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter>
+<meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper"/>
+</service></application></manifest>
