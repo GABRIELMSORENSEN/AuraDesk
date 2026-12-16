@@ -172,16 +172,16 @@ partial class Aura {
  var apps=Add(box,new TextBox{Height=30,Text=pref.apps},0,7);Add(box,Label("Separe por vírgula. Exemplo  VRChat.exe, vrserver.exe",12,dim),0,8);
  Add(box,Button("Salvar",()=>{int m;if(!int.TryParse(interval.Text,out m)||m<1||m>1440)throw new Exception("Informe de 1 a 1440 minutos.");pref.minutes=m;pref.apps=apps.Text;pref.rotate=auto.IsChecked==true;pref.shuffle=shuffle.IsChecked==true;next=DateTime.Now.AddMinutes(m);Save();w.Close();},true),0,18);w.ShowDialog();}
  bool sending=false;
- async void SendPhone(Item it,TextBlock message){
+ async void SendPhone(Item it,TextBlock message,bool previews=false){
  var output=message??status;
  if(sending){output.Text="Envio em andamento.";return;}
  string id=it==null?"":Path.GetFileName(Path.GetDirectoryName(it.project));
  if(it!=null&&!System.Text.RegularExpressions.Regex.IsMatch(id,"^[0-9]+$"))return;
  sending=true;
  try{
- var script=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Send-Workshop.ps1");
+ var script=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,previews?"Send-Previews.ps1":"Send-Workshop.ps1");
  if(!File.Exists(script))throw new Exception("Extraia o ZIP completo do Aura Desk.");
- output.Text=it==null?"Enviando catálogo e capas…":"Enviando vídeo e catálogo…";
+ output.Text=previews?"Criando e enviando prévias com FFmpeg…":it==null?"Enviando catálogo e capas…":"Enviando vídeo e catálogo…";
  var info=new ProcessStartInfo("powershell.exe","-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""+script+"\""+(it==null?"":" -VideoId "+id)){CreateNoWindow=true,UseShellExecute=false,RedirectStandardError=true,RedirectStandardOutput=true};
  using(var proc=Process.Start(info)){
  var err=proc.StandardError.ReadToEndAsync();var log=proc.StandardOutput.ReadToEndAsync();
@@ -191,26 +191,168 @@ partial class Aura {
  output.Text="Enviado. No celular, abra Downloads e toque em Atualizar.";}
  }catch(Exception ex){output.Text=ex.Message;}finally{sending=false;}}
  void Downloads(){
- StackPanel box;var w=Dialog("Downloads",730,620,out box);var bar=Add(box,Row(),0,13);
- var q=Add(bar,new TextBox{Width=240,Height=32,VerticalContentAlignment=VerticalAlignment.Center,ToolTip="Buscar por nome ou ID",Background=Paint(panel),Foreground=Brushes.White,CaretBrush=Brushes.White,Padding=new Thickness(8,0,0,0)});
- var kind=Add(bar,new ComboBox{ItemsSource=new[]{"Oficina","Vídeo","Cena","Web","Importados"},SelectedIndex=0,Height=32,Width=125,VerticalContentAlignment=VerticalAlignment.Center},8);
- var countLabel=Add(box,Label("",13,dim),0,12);
- var list=Add(box,new ListBox{Height=330,DisplayMemberPath="Text",Background=Paint(panel),Foreground=Brushes.White,BorderThickness=new Thickness(0)},0,8);
- var note=Add(box,Label("USB com ADB autorizado. Envie as capas ou selecione um vídeo completo.",13,dim),0,12);note.TextWrapping=TextWrapping.Wrap;
- var row=Add(box,Row(),0,14);
- Func<Item> selected=()=>list.SelectedValue as Item;
- Action open=()=>{var it=selected();if(it==null)return;w.Close();search.Clear();filter.SelectedIndex=0;page=items.IndexOf(it)/8;SelectItem(it);};
+ StackPanel box;var w=Dialog("Downloads",1010,682,out box);
+ var bar=Add(box,Row(),0,12);
+ var q=Add(bar,new TextBox{Width=248,Height=34,VerticalContentAlignment=VerticalAlignment.Center,ToolTip="Buscar por nome ou ID",Background=Paint(panel),Foreground=Brushes.White,CaretBrush=Brushes.White,Padding=new Thickness(8,0,0,0)});
+ var kind=Add(bar,new ComboBox{ItemsSource=new[]{"Oficina","Vídeo","Cena","Web","Importados"},SelectedIndex=0,Height=34,Width=119,VerticalContentAlignment=VerticalAlignment.Center},8);
+ var layout=Add(box,Row(),0,15);
+ var left=Add(layout,new StackPanel{Width=383});
+ var countLabel=Add(left,Label("",12,dim));
+ var tiles=new StackPanel();
+ var list=Add(left,new ScrollViewer{Content=tiles,Height=397,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},0,10);
+ var right=Add(layout,new StackPanel{Width=550},19);
+ var frame=Add(right,new Grid{Width=550,Height=309,Background=Brushes.Black});
+ var poster=Add(frame,new Image{Stretch=Stretch.Uniform});
+ var preview=Add(frame,new MediaElement{Stretch=Stretch.Uniform,IsMuted=true,Volume=0,LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Manual});
+ var name=Add(right,Label("",18,"#FFFFFF"),0,10);
+ var details=Add(right,Label("",13,accent),0,6);
+ var actions=Add(right,Row(),0,12);
+ var note=Add(box,Label("Clique em uma miniatura para ver a prévia. O envio por USB usa o arquivo original.",13,dim),0,12);
+ var bottom=Add(box,Row(),0,12);
+ Item selected=null;Border selectedCard=null;bool playing=false;
+ var pausePreview=Add(actions,Button("Pausar",()=>{}));
+ pausePreview.Click+=delegate{if(playing)preview.Pause();else preview.Play();playing=!playing;pausePreview.Content=playing?"Pausar":"Reproduzir";};
+ var sound=Add(actions,Button("Som desligado",()=>{}),8);
+ sound.Click+=delegate{preview.IsMuted=!preview.IsMuted;preview.Volume=preview.IsMuted?0:.24;sound.Content=preview.IsMuted?"Som desligado":"Silenciar";};
+ var seek=Add(actions,new Slider{Width=221,Maximum=1,IsMoveToPointEnabled=true,VerticalAlignment=VerticalAlignment.Center},15);
+ var tm=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(350)};
+ bool updating=false;
+ tm.Tick+=delegate{if(playing&&!seek.IsMouseCaptureWithin){updating=true;seek.Value=preview.Position.TotalSeconds;updating=false;}};
+ seek.ValueChanged+=delegate{if(!updating&&preview.NaturalDuration.HasTimeSpan)preview.Position=TimeSpan.FromSeconds(seek.Value);};
+ preview.MediaOpened+=delegate{
+ if(selected==null||preview.Source==null)return;
+ poster.Visibility=Visibility.Hidden;seek.Maximum=preview.NaturalDuration.HasTimeSpan?preview.NaturalDuration.TimeSpan.TotalSeconds:1;
+ details.Text=String.Format("ORIGINAL    {0} × {1}    /    {2:00}:{3:00}    /    {4:0.#} MB",preview.NaturalVideoWidth,preview.NaturalVideoHeight,(int)seek.Maximum/60,(int)seek.Maximum%60,new FileInfo(selected.file).Length/1048576.0);tm.Start();};
+ preview.MediaFailed+=delegate{if(preview.Source!=null){details.Text="Este codec não abriu. A imagem exibida é a capa.";poster.Visibility=Visibility.Visible;actions.Visibility=Visibility.Hidden;tm.Stop();}};
+ preview.MediaEnded+=delegate{if(playing){preview.Position=TimeSpan.Zero;preview.Play();}};
+ Action clearPreview=()=>{tm.Stop();playing=false;preview.Close();preview.Source=null;poster.Visibility=Visibility.Visible;poster.Source=null;actions.Visibility=Visibility.Hidden;details.Text="";name.Text="";selected=null;};
+ Action<Item,Border> select=(it,card)=>{
+ clearPreview();if(selectedCard!=null)selectedCard.Background=Paint(panel);selectedCard=card;card.Background=Paint("#344736");
+ selected=it;name.Text=it.name;poster.Source=Thumb(it.cover,600);
+ if(it.kind=="Vídeo"){actions.Visibility=Visibility.Visible;pausePreview.Content="Pausar";playing=true;details.Text="Abrindo arquivo original…";preview.Source=new Uri(it.file);preview.Play();}
+ else details.Text=it.kind=="Cena"?"Capa de uma cena da Oficina  •  Sem vídeo incorporado":it.kind+"   /   Prévia da capa";};
+ Action<bool> open=use=>{
+ if(selected==null)return;var it=selected;w.Close();search.Clear();filter.SelectedIndex=0;page=items.IndexOf(it)/8;SelectItem(it);
+ if(use){still.IsChecked=false;if(it.kind=="Vídeo")pref.profile=0;Apply();}};
+ int generation=0;
  Action refresh=()=>{
+ clearPreview();tiles.Children.Clear();list.ScrollToTop();int batch=++generation;
  var found=items.Where(i=>i.kind!="Aura"&&(kind.SelectedIndex==4?i.project==null:i.project!=null&&(kind.SelectedIndex==0||i.kind==(string)kind.SelectedItem))&&(i.name.IndexOf(q.Text,StringComparison.OrdinalIgnoreCase)>=0||i.project!=null&&Path.GetFileName(Path.GetDirectoryName(i.project)).Contains(q.Text))).OrderBy(i=>i.kind=="Vídeo"?0:1).ThenBy(i=>i.name).ToArray();
- list.SelectedValuePath="Item";list.ItemsSource=found.Select(i=>new {Item=i,Text="  "+(i.kind=="Cena"?"Capa":i.kind)+"    ·    "+i.name}).ToArray();
- countLabel.Text=found.Length+" itens nesta lista    /    "+items.Count(i=>i.project!=null)+" da Oficina no PC    /    "+items.Count(i=>i.project!=null&&i.kind=="Vídeo")+" vídeos";};
- q.TextChanged+=delegate{refresh();};kind.SelectionChanged+=delegate{refresh();};list.MouseDoubleClick+=delegate{Safe(open);};
- Add(bar,Button("Atualizar",()=>{Scan();refresh();}),8);
- Add(row,Button("Abrir na biblioteca",open,true));Add(row,Button("Enviar catálogo ao Android",()=>SendPhone(null,note)),7);
- Add(row,Button("Enviar vídeo",()=>{var it=selected();if(it==null||it.project==null||it.kind!="Vídeo"){note.Text="Selecione um vídeo da Oficina.";return;}SendPhone(it,note);}),7);
- Scan();refresh();w.ShowDialog();
+ countLabel.Text=found.Length+" itens    /    "+found.Count(i=>i.kind=="Vídeo")+" vídeos    /    "+found.Count(i=>i.kind=="Cena")+" cenas";
+ foreach(var it in found){
+ var card=Add(tiles,new Border{CornerRadius=new CornerRadius(8),Background=Paint(panel),Padding=new Thickness(7),Cursor=System.Windows.Input.Cursors.Hand},0,4);
+ var row=Row();card.Child=row;var pic=Add(row,new Image{Width=103,Height=59,Stretch=Stretch.UniformToFill,ClipToBounds=true});
+ var labels=Add(row,new StackPanel{Width=217},10,6);
+ Add(labels,Label(it.name,13,"#FFFFFF")).ToolTip=it.name;
+ Add(labels,Label(it.kind=="Vídeo"?"▶  Vídeo original":it.kind=="Cena"?"Cena  /  Apenas capa":it.kind,12,it.kind=="Vídeo"?accent:dim),0,6);
+ card.MouseLeftButtonUp+=delegate{Safe(()=>select(it,card));};MenuFor(row,it);
+ if(tiles.Children.Count==1)select(it,card);
+ pic.Loaded+=delegate{if(batch==generation)pic.Source=Thumb(it.cover,165);};
  }
- void MenuFor(Grid card,Item it){
+ if(found.Length==0)name.Text="Nenhum item encontrado.";};
+ q.TextChanged+=delegate{refresh();};kind.SelectionChanged+=delegate{refresh();};
+ Add(bar,Button("Atualizar",()=>{Scan();refresh();}),8);
+ Add(bar,Button("Widgets Rainmeter",Widgets),10);
+ Add(bottom,Button("Aplicar original",()=>{if(selected!=null&&selected.kind=="Cena"){note.Text="A cena não possui MP4. Abra a capa na biblioteca para editar.";return;}open(true);},true));
+ Add(bottom,Button("Abrir na biblioteca",()=>open(false)),8);
+ Add(bottom,Button("Enviar catálogo ao Android",()=>SendPhone(null,note)),8);
+ Add(bottom,Button("Enviar prévias",()=>SendPhone(null,note,true)),8);
+ Add(bottom,Button("Enviar vídeo",()=>{if(selected==null||selected.project==null||selected.kind!="Vídeo"){note.Text="Selecione um vídeo da Oficina.";return;}SendPhone(selected,note);}),8);
+ browsing=true;ClearHero();w.Closed+=delegate{generation++;clearPreview();browsing=false;QueueHero();};Scan();refresh();w.ShowDialog();
+ }
+ static string RainRoot(){
+ string ini=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Rainmeter","Rainmeter.ini");
+ if(File.Exists(ini))foreach(var line in File.ReadLines(ini))if(line.StartsWith("SkinPath=",StringComparison.OrdinalIgnoreCase))return Environment.ExpandEnvironmentVariables(line.Substring(9).Trim());
+ return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Rainmeter","Skins");}
+ [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
+ static BitmapSource WidgetImage(string path,string file,string cfg,bool live){
+ string folder=Path.Combine(home,"WidgetPreview");
+ Directory.CreateDirectory(folder);
+ var cache=Path.Combine(folder,cfg.Replace('\\','_')+"_"+file+".png");
+ var hwnd=FindWindow("RainmeterMeterWindow",path);RectI bounds;
+ if(live&&hwnd!=zero&&GetWindowRect(hwnd,out bounds)){
+ int width=bounds.r-bounds.l,height=bounds.b-bounds.t;
+ if(width>0&&height>0&&width<=4096&&height<=4096){
+ using(var bmp=new System.Drawing.Bitmap(width,height,System.Drawing.Imaging.PixelFormat.Format24bppRgb)){
+ using(var g=System.Drawing.Graphics.FromImage(bmp)){
+ IntPtr dc=g.GetHdc();try{PrintWindow(hwnd,dc,2);}finally{g.ReleaseHdc(dc);}}
+ bmp.Save(cache,System.Drawing.Imaging.ImageFormat.Png);}}}
+ if(File.Exists(cache))return Thumb(cache,510);
+ foreach(var f in new[]{"preview.png","preview.jpg",Path.GetFileNameWithoutExtension(file)+".png"}){
+ string candidate=Path.Combine(Path.GetDirectoryName(path),f);if(File.Exists(candidate))return Thumb(candidate,510);}
+ return null;}
+ void Widgets(){
+ string exe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Rainmeter","Rainmeter.exe");
+ var root=RainRoot().TrimEnd('\\');
+ if(!Directory.Exists(root)||!File.Exists(exe)){MessageBox.Show("Instale o Rainmeter e os skins de sua escolha em rainmeter.net.","Widgets");return;}
+ StackPanel box;var dlg=Dialog("Widgets  /  Rainmeter",960,634,out box);
+ var layout=Add(box,Row(),0,15);
+ var pane=new StackPanel();Add(layout,new ScrollViewer{Width=346,Height=463,Content=pane,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+ var right=Add(layout,new StackPanel{Width=528},18);
+ var name=Add(right,Label("",17,"#FFFFFF"));
+ var stage=Add(right,new Grid{Background=Brushes.Black,Height=244},0,12);
+ var photo=Add(stage,new Image{Stretch=Stretch.Uniform,MaxHeight=225,MaxWidth=504});
+ var missing=Add(stage,Label("",14,dim));missing.HorizontalAlignment=HorizontalAlignment.Center;
+ var note=Add(right,Label("",13,accent),0,10);note.Height=34;note.TextWrapping=TextWrapping.Wrap;
+ var actions=Add(right,Row(),0,8);var controls=Add(right,Row(),0,9);
+ var free=Toggle(right,"Arrastar livremente, sem travas nas bordas",true);
+ string cfg="",file="",path="";Image currentIcon=null;
+ Action<string> run=args=>Process.Start(new ProcessStartInfo(exe,args){WorkingDirectory=Path.GetDirectoryName(exe),UseShellExecute=false});
+ Func<bool> live=()=>FindWindow("RainmeterMeterWindow",path)!=zero;
+ Action<bool> show=capture=>{
+ bool on=live();photo.Source=WidgetImage(path,file,cfg,capture&&on);
+ if(currentIcon!=null)currentIcon.Source=photo.Source;
+ missing.Text=photo.Source==null?"Ative para gerar uma prévia local.":"";
+ note.Text=on?"Ativo   •   Arraste pela parte visível do widget.":photo.Source!=null?"Prévia salva   •   Widget desligado":"Sem imagem no pacote. Nenhum script foi iniciado.";};
+ Action unlock=()=>{
+ if(!live())return;
+ string flag=free.IsChecked==true?"0":"1";
+ run("[!Draggable 1 \""+cfg+"\"][!ClickThrough 0 \""+cfg+"\"][!SnapEdges "+flag+" \""+cfg+"\"][!KeepOnScreen "+flag+" \""+cfg+"\"]");};
+ free.Click+=delegate{Safe(unlock);};
+ Action<bool> toggle=async on=>{try{
+ if(path=="")return;string target=path;
+ if(!Process.GetProcessesByName("Rainmeter").Any()){
+ if(!on){note.Text="Rainmeter já está fechado.";return;}
+ Process.Start(new ProcessStartInfo(exe){WorkingDirectory=Path.GetDirectoryName(exe),UseShellExecute=false});
+ await System.Threading.Tasks.Task.Delay(1600);
+ }
+ if(!dlg.IsVisible||target!=path)return;
+ if(!on&&live())show(true);
+ run(on?"!ActivateConfig \""+cfg+"\" \""+file+"\"":"!DeactivateConfig \""+cfg+"\"");
+ await System.Threading.Tasks.Task.Delay(650);
+ if(!dlg.IsVisible||target!=path)return;
+ if(on)unlock();show(on);
+ }catch(Exception ex){note.Text=ex.Message;}};
+ Add(actions,Button("Ativar",()=>toggle(true),true));
+ Add(actions,Button("Ocultar",()=>toggle(false)),7);
+ Add(actions,Button("Atualizar prévia",()=>show(true)),7);
+ Add(actions,Button("Centralizar",()=>{if(!live())return;RectI r;GetWindowRect(FindWindow("RainmeterMeterWindow",path),out r);
+ var area=Forms.Screen.PrimaryScreen.WorkingArea;
+ run("!Move "+(area.Left+(area.Width-r.r+r.l)/2)+" "+(area.Top+(area.Height-r.b+r.t)/2)+" \""+cfg+"\"");}),7);
+ Add(controls,Button("Ignorar cliques",()=>{if(live()){run("!ClickThrough 1 \""+cfg+"\"");note.Text="O mouse atravessa o widget. Use Permitir arraste para editar.";}}));
+ Add(controls,Button("Permitir arraste",unlock),7);
+ var dirs=new Queue<DirectoryInfo>();dirs.Enqueue(new DirectoryInfo(root));
+ var entries=new List<FileInfo>();
+ while(dirs.Count>0){
+ var dir=dirs.Dequeue();foreach(var d in dir.GetDirectories())if(!d.Name.StartsWith("@")&&(d.Attributes&FileAttributes.ReparsePoint)==0)dirs.Enqueue(d);
+ if(dir.FullName.Length<=root.Length)continue;
+ foreach(var ini in dir.GetFiles("*.ini")){
+ if((ini.Attributes&FileAttributes.ReparsePoint)!=0||ini.Length>2000000||!File.ReadLines(ini.FullName).Any(l=>l.Trim().Equals("[Rainmeter]",StringComparison.OrdinalIgnoreCase)))continue;
+ if(ini.FullName.IndexOfAny(new[]{'[',']','"','\n','\r'})>=0)continue;entries.Add(ini);}}
+ Border selection=null;
+ foreach(var entry in entries.OrderByDescending(f=>FindWindow("RainmeterMeterWindow",f.FullName)!=zero).ThenByDescending(f=>f.Name.Contains("Clock")).ThenBy(f=>f.Name)){
+ var config=entry.DirectoryName.Substring(root.Length+1);
+ var border=Add(pane,new Border{Background=Paint(panel),Padding=new Thickness(7),CornerRadius=new CornerRadius(7),Cursor=System.Windows.Input.Cursors.Hand},0,4);
+ var row=Row();border.Child=row;
+ var icon=Add(row,new Image{Width=94,Height=58,Stretch=Stretch.Uniform,Source=WidgetImage(entry.FullName,entry.Name,config,false)});
+ var labels=Add(row,new StackPanel{Width=190},12,7);Add(labels,Label(Path.GetFileNameWithoutExtension(entry.Name),13,"#FFFFFF"));Add(labels,Label(config.Split('\\')[0],11,dim),0,5);
+ Action pick=()=>{if(selection!=null)selection.Background=Paint(panel);selection=border;border.Background=Paint("#334431");
+ cfg=config;file=entry.Name;path=entry.FullName;currentIcon=icon;name.Text=config;show(true);};
+ border.MouseLeftButtonUp+=delegate{Safe(pick);};if(selection==null)pick();}
+ if(entries.Count==0)note.Text="Nenhum widget encontrado.";
+ Add(box,Label("A prévia é atualizada ao ativar. Ative apenas widgets de confiança.",12,dim),0,14);
+ dlg.ShowDialog();}
+ void MenuFor(FrameworkElement card,Item it){
  var menu=card.ContextMenu=new ContextMenu();
  Action<string,Action> add=(name,act)=>{var m=new MenuItem{Header=name};m.Click+=delegate{Safe(act);};menu.Items.Add(m);};
  add(pref.favorites.Contains(it.file)?"Remover dos favoritos":"Favoritar",()=>{if(!pref.favorites.Remove(it.file))pref.favorites.Add(it.file);Save();Draw();});

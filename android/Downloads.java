@@ -25,7 +25,7 @@ class Downloads extends LinearLayout {
  int mode=1;
  static class Item {
  String name,uri,cover,description,id;
- boolean video,imported;
+ boolean video,imported,shortClip;
  }
  Downloads(Main main){
  super(main);a=main;setOrientation(VERTICAL);File root=a.getExternalFilesDir(null);dir=new File(root!=null?root:a.getFilesDir(),"Workshop");dir.mkdirs();
@@ -47,7 +47,7 @@ class Downloads extends LinearLayout {
  try(Cursor c=a.getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst()&&c.getString(0)!=null)name=c.getString(0);}catch(Exception ignored){}
  a.prefs.edit().putStringSet("imports",set).putString("name:"+u,name).putBoolean("vid:"+u,video).apply();}
  void reload(){
- all.clear();cache.evictAll();
+ all.clear();
  for(String s:imports()){
  Item i=new Item();i.uri=s;i.imported=true;i.name=a.prefs.getString("name:"+s,"Arquivo local");i.video=a.prefs.getBoolean("vid:"+s,false);i.description=i.video?"Vídeo importado":"Imagem importada";i.cover=i.video?null:s;all.add(i);}
  File idx=new File(dir,"index.json");
@@ -60,14 +60,16 @@ class Downloads extends LinearLayout {
  if(cover.matches("[0-9]+[.](?i:gif|jpg|jpeg|png)")&&coverFile.isFile())i.cover=Uri.fromFile(coverFile).toString();
  File video=new File(dir,id+".mp4");i.video=video.isFile()&&video.length()>0;
  boolean clip="video".equalsIgnoreCase(o.optString("kind"));
- i.uri=i.video?Uri.fromFile(video).toString():i.cover;
- i.description=i.video?"Oficina  •  Vídeo no celular":clip?"Vídeo no PC  •  Só capa aqui":"Oficina  •  Capa estática";
+ File teaser=new File(dir,id+".preview.mp4");
+ i.shortClip=!i.video&&teaser.isFile()&&teaser.length()>0;
+ i.uri=i.video?Uri.fromFile(video).toString():i.shortClip?Uri.fromFile(teaser).toString():i.cover;
+ i.description=i.video?"▶ Vídeo completo  •  Local":i.shortClip?"▶ Prévia  •  Original no PC":clip?"Vídeo no PC  •  Só capa aqui":cover.toLowerCase(Locale.ROOT).endsWith(".gif")?"Oficina  •  Prévia GIF":"Oficina  •  Capa estática";
  all.add(i);
  }
  }catch(Exception e){a.toast("Sincronização incompleta. Atualize de novo.");}
  Collections.sort(all,(x,y)->Integer.compare(rank(x),rank(y)));filter();
  }
- int rank(Item i){return i.video&&!i.imported?0:i.imported?1:2;}
+ int rank(Item i){return i.video&&!i.imported?0:i.imported?1:i.shortClip?2:3;}
  void filter(){
  String word=query.getText().toString().trim().toLowerCase(Locale.ROOT);shown.clear();int local=0;
  for(Item i:all){boolean here=i.video||i.imported;if(here)local++;
@@ -78,11 +80,38 @@ class Downloads extends LinearLayout {
  status.setText(shown.isEmpty()?(word.isEmpty()?"Importe arquivos ou receba do PC.":"Nenhum resultado."):shown.size()+(shown.size()==1?" item":" itens")+"   •   "+local+(local==1?" arquivo no celular":" arquivos no celular"));
  ((Cards)list.getAdapter()).notifyDataSetChanged();list.setSelection(0);}
  void choose(Item i){
- if(i.uri==null){a.toast("Arquivo indisponível. Sincronize novamente.");return;}
+ if(i.video){open(i);return;}if(i.shortClip){showClip(i);return;}if(i.uri==null){a.toast("Arquivo indisponível. Sincronize novamente.");return;}
+ if(!i.video&&!i.imported&&i.uri.toLowerCase(Locale.ROOT).endsWith(".gif")){open(i);return;}
  if(!i.video&&!i.imported)new android.app.AlertDialog.Builder(a).setTitle("Usar a imagem de capa?").setMessage("Somente a capa está neste celular. A animação original não será reproduzida.").setPositiveButton("Usar imagem",(d,w)->open(i)).setNegativeButton("Cancelar",null).show();
  else open(i);}
+ android.app.Dialog popup;
+ void dismiss(){if(popup!=null)popup.dismiss();}
+ void showClip(Item i){
+ dismiss();
+ android.app.Dialog d=popup=new android.app.Dialog(a,android.R.style.Theme_Material_NoActionBar);
+ LinearLayout box=new LinearLayout(a);box.setOrientation(VERTICAL);box.setPadding(a.dp(18),a.dp(32),a.dp(18),a.dp(22));box.setBackgroundColor(a.ink);
+ ScrollView scroll=new ScrollView(a);scroll.addView(box);d.setContentView(scroll);
+ TextView title=a.text(i.name,19,Color.WHITE);title.setEllipsize(TextUtils.TruncateAt.END);box.addView(title,a.params(38,12));
+ FrameLayout frame=new FrameLayout(a);frame.setBackgroundColor(Color.BLACK);box.addView(frame,a.params(212,12));
+ VideoView v=new VideoView(a);frame.addView(v,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+ TextView info=a.text("Abrindo prévia…",13,a.green);box.addView(info,a.params(34,7));
+ SeekBar seek=new SeekBar(a);box.addView(seek,a.params(36,0));
+ LinearLayout buttons=a.row(box,44,5);Button play=a.button("Pausar",false,b->{if(v.isPlaying()){v.pause();((Button)b).setText("Reproduzir");}else{v.start();((Button)b).setText("Pausar");}});a.distribute(buttons,play,0);
+ a.distribute(buttons,a.button("Voltar",false,b->d.dismiss()),1);
+ SeekBar volume=new SeekBar(a);volume.setMax(100);volume.setProgress(a.prefs.getInt("volume",18));final android.media.MediaPlayer[] engine={null};
+ box.addView(a.text("Volume da prévia",12,a.muted),a.params(25,10));box.addView(volume,a.params(38,2));
+ volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int n,boolean u){if(engine[0]!=null)engine[0].setVolume(n*.01f,n*.01f);}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});
+ TextView help=a.text(i.shortClip?"Para usar o vídeo completo, abra Downloads no PC, selecione este título e clique em Enviar vídeo.":"A prévia usa o arquivo completo. Abra o editor para ajustar o papel de parede.",14,a.muted);help.setSingleLine(false);box.addView(help,a.params(82,8));
+ if(!i.shortClip)box.addView(a.button("Editar vídeo",true,b->{d.dismiss();open(i);}),a.params(50,4));
+ seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean u){}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){v.seekTo(b.getProgress());}});
+ Runnable tick=new Runnable(){public void run(){if(d.isShowing()){if(!seek.isPressed())seek.setProgress(v.getCurrentPosition());seek.postDelayed(this,250);}}};
+ v.setOnPreparedListener(m->{engine[0]=m;m.setVolume(volume.getProgress()*.01f,volume.getProgress()*.01f);m.setLooping(true);seek.setMax(m.getDuration());info.setText((i.shortClip?"Prévia curta":"Vídeo completo")+"   •   "+m.getVideoWidth()+" × "+m.getVideoHeight()+"   •   "+(m.getDuration()/1000)+" s");v.start();seek.post(tick);});
+ v.setOnErrorListener((m,w,e)->{info.setText("Formato incompatível com o aparelho.");return true;});
+ d.setOnDismissListener(dialog->{seek.removeCallbacks(tick);v.stopPlayback();popup=null;});
+ d.show();v.setVideoURI(Uri.parse(i.uri));}
  void open(Item i){
- a.prefs.edit().putString("uri",i.uri).putBoolean("video",i.video).putString("title",i.name).apply();a.page(false);a.refresh();}
+ if(!i.uri.equals(a.prefs.getString("uri","")))a.resetPosition();
+ a.prefs.edit().putString("uri",i.uri).putBoolean("video",i.video).putString("title",i.video||i.imported?i.name:(i.uri.endsWith(".gif")?"GIF • ":"Capa • ")+i.name).apply();a.refresh();a.page(false);}
  class Cards extends BaseAdapter{
  public int getCount(){return shown.size();}public Item getItem(int pos){return shown.get(pos);}public long getItemId(int pos){return pos;}
  public View getView(int pos,View v,ViewGroup parent){
@@ -93,10 +122,10 @@ class Downloads extends LinearLayout {
  TextView name=a.text("",14,Color.WHITE);name.setEllipsize(TextUtils.TruncateAt.END);labels.addView(name,a.params(25,0));labels.addView(a.text("",12,a.muted),a.params(22,2));r.addView(labels,new LayoutParams(0,-2,1));
  }else r=(LinearLayout)v;
  ImageView im=(ImageView)r.getChildAt(0);LinearLayout labels=(LinearLayout)r.getChildAt(1);
- ((TextView)labels.getChildAt(0)).setText(it.name);TextView desc=(TextView)labels.getChildAt(1);desc.setText(it.description);desc.setTextColor(it.video?a.green:a.muted);
+ ((TextView)labels.getChildAt(0)).setText(it.name);TextView desc=(TextView)labels.getChildAt(1);desc.setText(it.description);desc.setTextColor(it.video||it.shortClip?a.green:a.muted);
  String key=it.cover;im.setTag(key);im.setImageResource(android.R.drawable.ic_media_play);
  if(key!=null){Bitmap b=cache.get(key);if(b!=null)im.setImageBitmap(b);else loader.execute(()->{
- try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;Uri u=Uri.parse(key);
+ try{if(Thread.interrupted())return;BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;Uri u=Uri.parse(key);
  try(InputStream input=a.getContentResolver().openInputStream(u)){BitmapFactory.decodeStream(input,null,o);}
  o.inJustDecodeBounds=false;o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>480)o.inSampleSize*=2;
  try(InputStream input=a.getContentResolver().openInputStream(u)){Bitmap bmp=BitmapFactory.decodeStream(input,null,o);if(bmp==null)return;cache.put(key,bmp);im.post(()->{if(key.equals(im.getTag()))im.setImageBitmap(bmp);});}

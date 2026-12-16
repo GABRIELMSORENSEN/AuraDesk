@@ -42,7 +42,7 @@ partial class Aura:SW {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AuraDesk");
  static string state=Path.Combine(home,"prefs.json"), backup=Path.Combine(home,"original.json");
  static JavaScriptSerializer js=new JavaScriptSerializer();
- public class Pref { public Dictionary<string,Scene> styles=new Dictionary<string,Scene>();public List<string> favorites=new List<string>(),queue=new List<string>(),urls=new List<string>();public bool shuffle=false,rotate=false;public int minutes=15;public string apps=""; public int profile=3,rate=2,volume=15;public bool mute=false,quiet=true,battery=true;public string last="";public bool sync=true,eco=true,start=false,clear=true,still=false;public List<string> files=new List<string>(); }
+ public class Pref { public Dictionary<string,Scene> styles=new Dictionary<string,Scene>();public List<string> favorites=new List<string>(),queue=new List<string>(),urls=new List<string>();public bool shuffle=false,rotate=false;public int minutes=15;public string apps=""; public int profile=0,rate=2,volume=15;public bool mute=false,quiet=true,battery=true;public string last="";public bool sync=true,eco=true,start=false,clear=true,still=false;public List<string> files=new List<string>(); }
  Pref pref=new Pref();
  class Item {public string name,file,cover,kind,project;public bool Engine {get{return kind=="Cena"||kind=="Web";}}}
  List<Item> items=new List<Item>();
@@ -55,6 +55,26 @@ partial class Aura:SW {
  int page;
  IntPtr desktop,hw;
  TextBlock title,status,count,meta,foot;
+ Grid heroFrame;MediaElement homeMovie;Border homeMirror;bool browsing;DispatcherTimer heroDelay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(140)};
+ void ClearHero(){
+ heroDelay.Stop();homeMirror.Background=null;
+ if(homeMovie!=null){var old=homeMovie;homeMovie=null;heroFrame.Children.Remove(old);old.Close();}}
+ void QueueHero(){
+ if(homeMirror==null)return;ClearHero();
+ if(current==null||!IsVisible||WindowState==WindowState.Minimized||browsing||quitting)return;
+ if(active!=null&&current.file==active.file&&wall!=null&&web==null&&(current.kind!="Vídeo"||player!=null&&!Cached(current))){
+ var content=wall.Content as FrameworkElement;
+ if(content!=null){homeMirror.Background=new VisualBrush(content){Stretch=Stretch.Uniform};return;}}
+ if(current.kind=="Vídeo")heroDelay.Start();}
+ void StartHero(){
+ heroDelay.Stop();if(current==null||current.kind!="Vídeo"||!IsVisible||browsing||WindowState==WindowState.Minimized)return;
+ var it=current;
+ var movie=homeMovie=new MediaElement{Stretch=Stretch.Uniform,IsMuted=true,Volume=0,LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Manual};
+ heroFrame.Children.Insert(2,movie);
+ movie.MediaOpened+=delegate{if(movie==homeMovie)meta.Text="VÍDEO    /    ORIGINAL    "+movie.NaturalVideoWidth+" × "+movie.NaturalVideoHeight;};
+ movie.MediaEnded+=delegate{if(movie==homeMovie){movie.Position=TimeSpan.Zero;movie.Play();}};
+ movie.MediaFailed+=delegate{if(movie==homeMovie){ClearHero();meta.Text="CAPA    /    VÍDEO INCOMPATÍVEL";}};
+ movie.Source=new Uri(it.file);movie.Play();}
  Image hero;
  TextBox search;
  StackPanel library,palette;
@@ -89,12 +109,16 @@ partial class Aura:SW {
  var head=Add(main,new Grid{Width=998,Height=42});
  var brand=Add(head,Row());Add(brand,Label("◒",32,accent));Add(brand,Label("AURA",22,"#FFFFFF"),10).FontWeight=FontWeights.Bold;Add(brand,Label("DESK",22,dim),5);
  var actions=Add(head,Row());actions.HorizontalAlignment=HorizontalAlignment.Right;
- Add(actions,Button("Estúdio",Editor));Add(actions,Button("Playlist e Web",Manager),7);Add(actions,Button("Oficina Steam",Shop),7);
+ Add(actions,Button("Widgets",Widgets));Add(actions,Button("Estúdio",Editor),7);Add(actions,Button("Playlist e Web",Manager),7);Add(actions,Button("Oficina Steam",Shop),7);
  Add(actions,Button("Downloads",Downloads),8);Add(actions,Button("＋  Importar",Import,true),8);
  var layout=Add(main,Row(),0,19);
  var left=Add(layout,new StackPanel{Width=641});
  var screen=Add(left,new Grid{Width=641,Height=326,ClipToBounds=true,Background=Paint(panel)});
- hero=Add(screen,new Image{Stretch=Stretch.UniformToFill});
+ heroFrame=screen;screen.Background=Brushes.Black;
+ hero=Add(screen,new Image{Stretch=Stretch.Uniform});
+ homeMirror=Add(screen,new Border());
+ RenderOptions.SetBitmapScalingMode(hero,BitmapScalingMode.HighQuality);
+ heroDelay.Tick+=delegate{StartHero();};IsVisibleChanged+=delegate{QueueHero();};StateChanged+=delegate{QueueHero();};
  var shade=Add(screen,new Border{Height=119,VerticalAlignment=VerticalAlignment.Bottom,Background=new LinearGradientBrush(Colors.Transparent,Color.FromArgb(240,8,10,14),90)});
  var info=Add(screen,new StackPanel{VerticalAlignment=VerticalAlignment.Bottom});info.Margin=new Thickness(20,0,20,17);
  meta=Add(info,Label("",12,accent));meta.FontWeight=FontWeights.Bold;
@@ -131,7 +155,7 @@ partial class Aura:SW {
  var menu=new Forms.ContextMenu();menu.MenuItems.Add("Abrir Aura Desk",delegate{Open();});menu.MenuItems.Add("Pausar / continuar",delegate{Safe(Pause);});menu.MenuItems.Add("Restaurar Windows",delegate{Safe(Restore);});menu.MenuItems.Add("Sair",delegate{quitting=true;Close();});tray.ContextMenu=menu;tray.DoubleClick+=delegate{Open();};
  Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(!quitting){e.Cancel=true;Hide();}else{timer.Stop();StopMedia();tray.Dispose();}};
  timer.Interval=TimeSpan.FromSeconds(2);timer.Tick+=delegate{Safe(Tick);};timer.Start();
- Loaded+=delegate{Safe(()=>{Scan();if(args.Contains("/demo")){filter.SelectedIndex=2;SelectItem(items[0]);}if(boot||args.Contains("/resume")){if(boot)Hide();if(current!=null&&current.file==pref.last)Apply();}if(args.Contains("/store"))Shop();if(args.Contains("/downloads"))Downloads();if(args.Contains("/studio"))Editor();});};
+ Loaded+=delegate{Safe(()=>{Scan();if(args.Contains("/demo")){filter.SelectedIndex=2;SelectItem(items[0]);}if(boot||args.Contains("/resume")){if(boot)Hide();if(current!=null&&current.file==pref.last)Apply();}if(args.Contains("/store"))Shop();if(args.Contains("/downloads"))Downloads();if(args.Contains("/widgets"))Widgets();if(args.Contains("/studio"))Editor();});};
  }
  void Open(){Show();WindowState=WindowState.Normal;Activate();SetForegroundWindow(new WindowInteropHelper(this).Handle);}
 
@@ -204,7 +228,7 @@ partial class Aura:SW {
  }
  void SelectItem(Item it){
  current=it;title.Text=it.name;meta.Text=it.kind.ToUpperInvariant()+(it.project==null?"   /   LOCAL":"   /   OFICINA STEAM");
- hero.Source=Thumb(it.cover,720);Palette(hero.Source as BitmapSource);
+ hero.Source=Thumb(it.cover,1080);Palette(hero.Source as BitmapSource);QueueHero();
  bool ext=it.kind=="Cena";apply.Content=ext?"Aplicar capa da cena":"Aplicar ao desktop";
  status.Text=ext?"Cena proprietária. Apenas a capa está disponível para efeitos.":it.kind=="Web"||it.kind=="HTML"?"Use apenas páginas de confiança. O navegador usa um perfil isolado.":hero.Source==null?"A prévia será extraída do vídeo ao aplicar.":"Confira a paleta e aplique quando quiser.";Draw();
  }
@@ -238,7 +262,7 @@ partial class Aura:SW {
  var it=current;bool cover=still.IsChecked==true;
  if(it.kind=="Cena"&&!File.Exists(it.cover))throw new Exception("Cena sem capa acessível.");
  if(cover&&!File.Exists(it.cover)&&it.kind!="Vídeo")throw new Exception("Capa indisponível.");
- Snapshot();StopMedia();active=it;manual=false;paused=false;
+ Snapshot();ClearHero();StopMedia();active=it;manual=false;paused=false;
  pref.last=it.file;pref.sync=sync.IsChecked==true;pref.eco=eco.IsChecked==true;pref.start=start.IsChecked==true;pref.clear=clear.IsChecked==true;pref.still=cover;
  next=DateTime.Now.AddMinutes(pref.minutes);
  if(!cover&&(it.kind=="HTML"||it.kind=="Web"))Browser(it);
@@ -250,7 +274,7 @@ partial class Aura:SW {
  SetPhoto(pic);
  }else{Play(it);}
  Bar(pref.clear);
- if(pref.sync&&hero.Source!=null)Tint();RunAtLogin();Save();
+ if(pref.sync&&hero.Source!=null)Tint();RunAtLogin();Save();QueueHero();
  }
  void SetPhoto(BitmapSource pic){
  var bmp=new BmpBitmapEncoder();bmp.Frames.Add(BitmapFrame.Create(pic));var path=Path.Combine(home,"desktop.bmp");
@@ -326,7 +350,7 @@ partial class Aura:SW {
  Tick();});};delay.Start();};
  try{Attach();media.Source=new Uri(Cached(it)?low:it.file);media.Play();}catch{StopMedia();throw;}
  }
- void StopMedia(){
+ void StopMedia(){ClearHero();
  ResetStudio();
  if(player!=null){var prev=player;player=null;prev.Close();}
  if(wall!=null){wall.Close();wall=null;}
@@ -344,7 +368,7 @@ partial class Aura:SW {
  if(fg!=zero&&fg!=desktop&&fg!=hw&&fg!=FindWindow("Progman",null)&&GetWindowRect(fg,out r)){
  var s=Forms.Screen.FromHandle(fg).Bounds;full=IsZoomed(fg)||(r.l<=s.Left&&r.t<=s.Top&&r.r>=s.Right&&r.b>=s.Bottom);}
  covered=full;Volume();bool stop=manual||Blocked()||pref.eco&&full||pref.battery&&Forms.SystemInformation.PowerStatus.PowerLineStatus==Forms.PowerLineStatus.Offline;
- if(stop==paused)return;paused=stop;if(player!=null){if(stop)player.Pause();else player.Play();}if(web!=null&&web.CoreWebView2!=null){if(stop){web.CoreWebView2.IsMuted=true;web.CoreWebView2.TrySuspendAsync();}else{web.CoreWebView2.Resume();web.CoreWebView2.IsMuted=pref.mute;}}
+ if(stop==paused)return;paused=stop;if(animation!=null){if(stop)animation.Stop();else animation.Start();}if(player!=null){if(stop)player.Pause();else player.Play();}if(web!=null&&web.CoreWebView2!=null){if(stop){web.CoreWebView2.IsMuted=true;web.CoreWebView2.TrySuspendAsync();}else{web.CoreWebView2.Resume();web.CoreWebView2.IsMuted=pref.mute;}}
  status.Text=paused?(manual?"Pausado.":"Economia ativa. Reprodução pausada."):"Em reprodução   •   "+active.name;
  }
 }
