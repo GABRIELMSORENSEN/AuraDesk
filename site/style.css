@@ -2,10 +2,13 @@
 @import "@fontsource-variable/manrope";
 @import "lenis/dist/lenis.css";
 :root {
-  --lime: #befa71;
-  --violet: #b39aff;
+  --pink: #ff4fa3;
+  --amber: #ffb347;
+  --spectrum: linear-gradient(112deg,#795bff,#ff4fa3 51%,#ffb347);
+  --hot: linear-gradient(107deg,#ff4fa3,#ffb347);
+  --violet: #795bff;
   --bg: #101014;
-  --white: #f8f7fa;
+  --white: #f4f1ff;
   --edge: #ffffff38;
   --pad: max(6vw, (100vw - 1480px)/2);
 }
@@ -64,7 +67,7 @@ nav {
 nav a:hover,
 footer a:hover,
 .demo:hover {
-  color: var(--lime);
+  color: var(--pink);
 }
 .pill,
 button,
@@ -88,7 +91,7 @@ button,
 }
 .pill:hover,
 .primary {
-  background: var(--lime);
+  background: var(--hot);
   color: var(--bg);
   border-color: transparent;
 }
@@ -118,7 +121,7 @@ section {
   z-index: -1;
   background: radial-gradient(
     ellipse 42% 54% at 72% 51%,
-    #9762ff40,
+    #795bff49,
     transparent
   );
 }
@@ -131,7 +134,7 @@ small,
 .eyebrow,
 small,
 em {
-  color: var(--lime);
+  color: var(--pink);
   font-style: normal;
 }
 .eyebrow i {
@@ -223,7 +226,7 @@ canvas {
   left: 7%;
   top: 8%;
   font-size: 56px;
-  color: var(--lime);
+  color: var(--pink);
   transform: rotate(30deg);
 }
 .caption {
@@ -243,7 +246,7 @@ canvas {
   min-width: 80px;
 }
 .caption strong {
-  color: var(--lime);
+  color: var(--pink);
 }
 button {
   font-size: 20px;
@@ -251,7 +254,7 @@ button {
   height: 34px;
 }
 button:hover {
-  background: var(--lime);
+  background: var(--hot);
   color: var(--bg);
 }
 #experimente {
@@ -278,7 +281,7 @@ h2 {
 }
 .marquee {
   overflow: hidden;
-  background: var(--lime);
+  background: var(--hot);
   color: var(--bg);
   font-size: 7vw;
   padding: 0.2em 0;
@@ -304,7 +307,7 @@ article p,
   font-size: 15px;
 }
 .number {
-  color: var(--violet);
+  color: var(--amber);
   font-size: 130px;
 }
 h3 {
@@ -575,8 +578,8 @@ h1 {
 }
 .steps button[aria-pressed="true"],
 .steps button:hover {
-  color: var(--lime);
-  border-color: var(--lime);
+  color: var(--pink);
+  border-color: var(--pink);
 }
 .steps #play {
   font-size: 14px;
@@ -691,3 +694,13 @@ h1 {
   margin-top: 32px;
   object-fit: contain;
 }
+
+.brand {text-transform:uppercase; font-weight:900;letter-spacing:-.06em;gap:5px}
+.brand img {margin-right:6px}
+.brand span,em {background:var(--spectrum);background-clip:text;-webkit-background-clip:text;color:transparent}
+em {background-image:linear-gradient(100deg,#ac92ff,#ff4fa3 47%,#ffb347);padding-right:.025em}
+.eyebrow,small {color:var(--amber)}
+.marquee {background:linear-gradient(105deg,#a78cff,#ff4fa3,#ffb347)}
+
+h1 em {display:inline-block;padding-bottom:.06em}
+h1 em:has(> div){color:var(--pink)}

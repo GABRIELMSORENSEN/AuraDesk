@@ -109,6 +109,7 @@ if (!reduced) {
   document.fonts.ready.then(() => {
     const split = SplitText.create("h1", { type: "chars" });
     gsap.from(split.chars, {
+      onComplete: () => split.revert(),
       yPercent: 18,
       opacity: 0,
       stagger: 0.025,
