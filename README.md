@@ -4,7 +4,7 @@
 
 Papéis de parede animados para Windows e Android. Funciona sem Wallpaper Engine e sem conta Steam.
 
-**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.4.0/AuraDesk-1.4-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.4.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
+**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.8.1/AuraDesk-1.8.1-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.4.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
 
 ![Biblioteca atual do Aura Desk no Windows](site/public/windows.webp)
 
@@ -25,7 +25,13 @@ Em **Widgets**, o Aura lista os skins instalados no Rainmeter. Selecione um para
 
 ## Downloads e transferência USB
 
-O botão **Downloads** no Windows lista os itens já baixados pela Steam. Filtre por vídeo, cena, web ou importados. O filtro **Oficina** também inclui as capas de presets. Use **Atualizar** depois de um download.
+Na **Oficina Steam** do Windows, abra um item e clique em **Baixar**. O AuraDesk verifica a biblioteca, tenta obter o original pela API da Steam e, se necessário, tenta o SteamCMD configurado. Se esses caminhos não entregarem o item, a página abre no cliente Steam para você confirmar a inscrição. O cliente controla o acesso e a instalação. O AuraDesk verifica os pedidos a cada 15 segundos enquanto está aberto, inclusive na bandeja. Quando encontra o original compatível, o botão muda para **Aplicar**.
+
+Para habilitar o SteamCMD opcional, abra o PowerShell na pasta extraída e execute .\Configurar-SteamCMD.ps1 -Login. A configuração baixa o cliente oficial, confere a assinatura da Valve e usa o nome de login da Steam. Para selecionar outra conta, acrescente -Conta seguido do nome de login. A autenticação é feita somente no SteamCMD da Valve. Depois clique em **Pendentes → Retomar**. Não inclua senha nem códigos do Steam Guard. O AuraDesk não lê credenciais do cliente Steam. Sem essa configuração, a fila registra a indisponibilidade e segue para o cliente.
+
+Em **Pendentes**, consulte o estado e o **Histórico de erros**. Parar o acompanhamento não cancela inscrições na Steam. Após reiniciar, o AuraDesk volta a verificar pedidos pendentes no disco. Pedidos interrompidos em execução são reenfileirados ao abrir o aplicativo. A transferência direta reinicia do início. O AuraDesk processa até três pedidos em paralelo e reserva uma operação por vez para o SteamCMD. A importação verifica os arquivos copiados por SHA-256 e salva os metadados em Originais. A cópia local também ocupa espaço no disco do Windows.
+
+O botão **Downloads** no Windows lista os itens já baixados pela Steam. Filtre por vídeo, cena, web ou importados. O filtro **Oficina** também inclui as capas de presets. Use **Atualizar** para refazer a leitura manualmente.
 
 1. Abra o Aura Desk 1.3 no Android pelo menos uma vez para criar a pasta do aplicativo.
 2. No Windows, instale o Android SDK Platform Tools e deixe o ADB no PATH ou na pasta padrão do SDK. Conecte o celular via USB com depuração autorizada apenas para o seu PC.
@@ -47,9 +53,9 @@ A transferência é local e manual. O catálogo não baixa itens da Steam direta
 
 ## Compatibilidade
 
-Validado no Windows 11 24H2 x64. Requer .NET Framework 4.8. Páginas web precisam do Microsoft Edge WebView2 Runtime. Use apenas páginas e HTML de confiança. Esses conteúdos podem acessar a internet. A transparência completa da barra depende do TranslucentTB instalado. O aplicativo não inclui nem instala o TranslucentTB.
+Validado no Windows 11 24H2 x64. Requer .NET Framework 4.8. Páginas web precisam do Microsoft Edge WebView2 Runtime. Use apenas páginas e HTML de confiança. Esses conteúdos podem acessar a internet. A opção **Barra transparente** é aplicada ao clicar, sem reaplicar o papel de parede. Desmarque para recuperar a configuração anterior. Requer o TranslucentTB da Microsoft Store já aberto pelo menos uma vez. O aplicativo não inclui nem instala o TranslucentTB.
 
-O acesso à Oficina é opcional. A galeria consulta as páginas públicas da Steam e abre as inscrições no cliente oficial. O download segue as regras da Steam. Vídeos locais compatíveis são reproduzidos diretamente. Cenas proprietárias aparecem como capas estáticas, que podem receber os efeitos do Aura. Páginas dependentes de APIs exclusivas de outros programas podem não funcionar.
+O acesso à Oficina é opcional. A galeria consulta as páginas públicas da Steam e abre as inscrições no cliente oficial. O download segue as regras da Steam. Vídeos locais compatíveis são reproduzidos diretamente. O Aura Desk monta uma composição estática das cenas compatíveis sem abrir o Wallpaper Engine. Nem todos os efeitos, scripts e modelos são suportados. Uma inscrição na Oficina não garante que a Steam libere o pacote para a conta. Páginas dependentes de APIs exclusivas de outros programas podem não funcionar.
 
 A versão inicial usa uma área panorâmica para os monitores. Não inclui renderizador de cenas proprietárias, editor de malhas, rigging de personagens ou integração RGB. O custo de reprodução depende da mídia, do codec e do hardware.
 
@@ -81,3 +87,11 @@ No Windows, abra **Widgets → Cores**. Selecione o tom no disco e ajuste o bril
 No Android, abra **Widgets**. A primeira página mostra as adaptações de Mond e mnml UI. Use **Mais** e **Nativos** para trocar de página. Toque em uma miniatura para escolher ou remover e arraste na prévia. Abaixo da galeria há tamanho, cor, peso e opacidade por elemento. Aplique pelo seletor do Android.
 
 As 20 composições de relógio e calendário são desenhadas no Android. O app não interpreta scripts do Rainmeter. As fontes das skins não acompanham a distribuição. Para usar as suas, copie os arquivos TTF e OTF licenciados para `Android/data/com.gabrielmsorensen.auradesk/files/Fonts` e reabra o app.
+
+### Testes da Oficina no Windows
+
+Execute .\tests\WorkshopE2E.ps1 no PowerShell com FFmpeg no PATH e as dependências da compilação disponíveis. O teste compila uma cópia temporária, simula o catálogo, a API, o SteamCMD e a abertura do cliente e usa controles WPF reais. Monta temporariamente GIF e MP4 no desktop e encerra o player de teste. O relatório results.txt fica na pasta temporária indicada. A autenticação e a entrega pela rede exigem validação separada.
+
+O modo .\tests\WorkshopE2E.ps1 -Live consulta o item público 3852490266 e solicita sua abertura no cliente Steam. Usa o SteamCMD local se configurado. Se houver entrega, aplica o vídeo e encerra o player de teste. Caso contrário, verifica a indicação de espera sem confirmar inscrições. O resultado de espera não comprova um download autenticado.
+
+O modo .\tests\WorkshopE2E.ps1 -Taskbar requer o TranslucentTB da Microsoft Store em execução com o perfil transparente. Exibe brevemente uma cor de referência na barra principal e restaura o arquivo anterior ao concluir. O teste mantém o backup na pasta temporária.

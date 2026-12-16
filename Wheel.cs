@@ -41,8 +41,8 @@ partial class Aura {
   string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
   File.WriteAllBytes(tmp,codec.GetBytes(next));File.Replace(tmp,path,null);
  }
- void ChooseTint(Window owner,string path,Action changed){
-  StackPanel panel;var dlg=Dialog("Cores do widget",410,580,out panel);dlg.Owner=owner;
+ void ChooseTint(ScreenPage owner,string path,Action changed,Action<string,int> selected=null){
+  StackPanel panel;var dlg=Dialog(selected==null?"Cores do widget":"Cor do wallpaper",410,580,out panel);
   var board=Add(panel,new Canvas{Width=250,Height=250},0,10);
   byte[] pixels=new byte[250*250*4];
   for(int i=0;i<62500;i++){
@@ -58,7 +58,7 @@ partial class Aura {
   Add(panel,Label("Brilho",13,dim),0,5);
   var light=Add(panel,new Slider{Minimum=0,Maximum=1,Value=1});
   Add(panel,Label("Opacidade",13,dim),0,5);
-  var alpha=Add(panel,new Slider{Minimum=.05,Maximum=1,Value=1});
+  var alpha=Add(panel,new Slider{Minimum=.05,Maximum=1,Value=selected==null?1:.18});
   double h=0,sat=0;string rgba="";
   Action update=()=>{
    Color c=WheelColor(h,sat,light.Value);c.A=(byte)Math.Round(alpha.Value*255);
@@ -74,9 +74,9 @@ partial class Aura {
   board.MouseLeftButtonUp+=delegate{board.ReleaseMouseCapture();};
   light.ValueChanged+=delegate{update();};alpha.ValueChanged+=delegate{update();};update();
   var buttons=Add(panel,Row(),0,16);
-  Add(buttons,Button("Usar cor",()=>{TintSkin(path,rgba);changed();dlg.Close();},true));
+  Add(buttons,Button("Usar cor",()=>{if(selected!=null)selected(value.Text.Substring(0,7),(int)Math.Round(alpha.Value*100));else{TintSkin(path,rgba);changed();}dlg.Close();},true));
   var restore=Add(buttons,Button("Restaurar",()=>{File.Copy(BackupPath(path),path,true);changed();dlg.Close();}),6);
-  restore.IsEnabled=File.Exists(BackupPath(path));
-  Add(buttons,Button("Cancelar",()=>dlg.Close()),6);dlg.ShowDialog();
+  if(selected==null)restore.IsEnabled=File.Exists(BackupPath(path));else restore.Visibility=Visibility.Collapsed;
+  Add(buttons,Button("Cancelar",()=>dlg.Close()),6);dlg.Push();
  }
 }
