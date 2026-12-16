@@ -19,12 +19,12 @@ partial class Aura {
  public class Scene {
  public int effect=0,amount=60,visual=0,depth=0,light=100,speed=100,zoom=100,fit=0;
  public bool clock=false,mirror=false,night=false;
- public string tint="#B7F476";
+ public string tint="#FF4FA3";
  public bool Enabled {get{return effect+visual+depth!=0||clock||night||mirror||speed!=100||zoom!=100||light!=100||fit!=0;}}
  }
  Scene StyleFor(Item it){
  Scene s;if(!pref.styles.TryGetValue(it.file,out s)){
- s=new Scene();if(it.kind=="Aura"){s.clock=true;s.effect=1;s.depth=9;s.tint=it.name.StartsWith("Mar")?"#83E7EA":"#FFD7B0";}
+ s=new Scene();if(it.kind=="Aura"){s.clock=true;s.effect=1;s.depth=9;s.tint=it.name.StartsWith("Mar")?"#83E7EA":"#FFB347";}
  pref.styles[it.file]=s;}return s;}
  static readonly string[] titles={"Horizonte âmbar","Mar de vidro","Órbita violeta","Luar de inverno"};
  static void Presets(List<Item> list){
@@ -148,7 +148,7 @@ partial class Aura {
  Action<string,int,int,int,Action<int>> slider=(name,val,min,max,set)=>{var row=Add(box,Row(),0,11);Add(row,Label(name,13,dim)).Width=140;var bar=Add(row,new Slider{Minimum=min,Maximum=max,Value=val,Width=310,TickFrequency=1,IsSnapToTickEnabled=true});var label=Add(row,Label(val.ToString(),13,accent),12);bar.ValueChanged+=delegate{set((int)bar.Value);label.Text=((int)bar.Value).ToString();};};
  slider("Quantidade",s.amount,0,200,v=>s.amount=v);slider("Parallax",s.depth,0,55,v=>s.depth=v);slider("Brilho",s.light,20,150,v=>s.light=v);slider("Velocidade (%)",s.speed,25,200,v=>s.speed=v);slider("Escala (%)",s.zoom,60,180,v=>s.zoom=v);
  var sw=Add(box,Row(),0,14);Add(sw,Label("Cor dos efeitos",13,dim)).Width=140;
- foreach(string color in new[]{"#B7F476","#FFD7B0","#83E7EA","#AD97F9","#F94978","#FFFFFF"}){var b=Add(sw,Button("",()=>s.tint=color),5);b.Background=Paint(color);b.Width=46;b.Height=25;}
+ foreach(string color in new[]{"#FF4FA3","#FFB347","#83E7EA","#795BFF","#F94978","#FFFFFF"}){var b=Add(sw,Button("",()=>s.tint=color),5);b.Background=Paint(color);b.Width=46;b.Height=25;}
  Add(box,Label("A prévia usa a capa. Áudio do sistema e movimento são ativados no desktop.",12,dim),0,14);
  Add(box,Button("Salvar cena e aplicar",()=>{pref.styles[it.file]=s;still.IsChecked=false;Save();w.Close();Apply();},true),0,14);w.ShowDialog();}
 
@@ -351,7 +351,7 @@ partial class Aura {
  var row=Row();border.Child=row;
  var icon=Add(row,new Image{Width=94,Height=58,Stretch=Stretch.Uniform,Source=WidgetImage(entry.FullName,entry.Name,config,false)});
  var labels=Add(row,new StackPanel{Width=190},12,7);Add(labels,Label(Path.GetFileNameWithoutExtension(entry.Name),13,"#FFFFFF"));Add(labels,Label(config.Split('\\')[0],11,dim),0,5);
- Action pick=()=>{if(selection!=null)selection.Background=Paint(panel);selection=border;border.Background=Paint("#334431");
+ Action pick=()=>{if(selection!=null)selection.Background=Paint(panel);selection=border;border.Background=Paint("#443052");
  cfg=config;file=entry.Name;path=entry.FullName;currentIcon=icon;name.Text=config;show(true);};
  border.MouseLeftButtonUp+=delegate{Safe(pick);};if(selection==null)pick();}
  if(entries.Count==0)note.Text="Nenhum widget encontrado.";

@@ -4,7 +4,7 @@
 
 Papéis de parede animados para Windows e Android. Funciona sem Wallpaper Engine e sem conta Steam.
 
-**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.1/AuraDesk-1.3.1-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
+**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.4.0/AuraDesk-1.4-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.4.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
 
 ![Biblioteca atual do Aura Desk no Windows](site/public/windows.webp)
 

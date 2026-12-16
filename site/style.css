@@ -614,12 +614,14 @@ h1 {
   from { transform: translate3d(0,0,0); }
   to { transform: translate3d(-25%,0,0); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .marquee div {
-    animation: atravessar 8s linear infinite;
-    will-change: transform;
-  }
+.marquee div {
+  animation: atravessar 6s linear infinite;
+  will-change: transform;
 }
+@media (prefers-reduced-motion: reduce) {
+  .marquee div {animation-duration: 16s}
+}
+.marquee:hover div {animation-play-state:running}
 .marquee span {
   flex: none;
   padding-right: 0.25em;

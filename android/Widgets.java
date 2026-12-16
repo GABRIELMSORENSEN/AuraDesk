@@ -11,7 +11,7 @@ final class Widgets {
  static final String[] keys={"clock","date","battery"};
  static final int[] tops={18,27,33};
  static final String[] labels={"Relógio","Data","Bateria"};
- static final int[] colors={Color.WHITE,0xffbefa71,0xffc4aaff,0xff16141c};
+ static final int[] colors={Color.WHITE,0xffff4fa3,0xffc4aaff,0xff16141c};
  final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
  final SharedPreferences p;
  final BatteryManager battery; final RainClocks rain;

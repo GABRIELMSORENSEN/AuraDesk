@@ -13,7 +13,7 @@ import java.util.*;
 
 public class Main extends Activity {
  static final String[] names={"Horizonte âmbar","Mar de vidro","Órbita violeta","Luar de inverno","Eclipse"};
- static final int green=0xffb7f476,ink=0xff101216,muted=0xffadb5c1;
+ static final int green=0xffff719f,ink=0xff101014,muted=0xffadb5c1;
  SharedPreferences prefs;
  LinearLayout body,controls,root;
  Downloads downloads;Button home,library;ScrollView scroll;
@@ -43,10 +43,10 @@ public class Main extends Activity {
  FrameLayout stage;
  Button[] effects=new Button[4];
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
- GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(radius));g.setColor(color);return g;}
+ GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(radius));if(color==green){g.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);g.setColors(new int[]{0xffff4fa3,0xffffb347});}else g.setColor(color);return g;}
  LinearLayout.LayoutParams params(int h,int top){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(h));p.topMargin=dp(top);return p;}
  TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setGravity(Gravity.CENTER_VERTICAL);v.setSingleLine();return v;}
- Button button(String s,boolean primary,View.OnClickListener a){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(14);b.setTextColor(primary?ink:Color.WHITE);b.setPadding(0,0,0,0);b.setBackground(shape(primary?green:0xff242932,13));b.setOnClickListener(a);return b;}
+ Button button(String s,boolean primary,View.OnClickListener a){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(14);b.setTextColor(primary?ink:Color.WHITE);b.setPadding(0,0,0,0);b.setBackground(shape(primary?green:0xff282331,13));b.setOnClickListener(a);return b;}
  void distribute(LinearLayout row,View v,int n){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);if(n>0)p.leftMargin=dp(6);row.addView(v,p);}
  LinearLayout row(LinearLayout box,int h,int gap){LinearLayout r=new LinearLayout(this);box.addView(r,params(h,gap));return r;}
  void label(LinearLayout box,String s){TextView t=text(s,11,muted);t.setLetterSpacing(.12f);box.addView(t,params(24,12));}
@@ -55,7 +55,7 @@ public class Main extends Activity {
  scroll=new ScrollView(this);scroll.setBackgroundColor(ink);scroll.setFillViewport(true);
  body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(ink);setContentView(root);
  root.setOnApplyWindowInsetsListener((v,in)->{root.setPadding(dp(18),in.getSystemWindowInsetTop()+dp(10),dp(18),in.getSystemWindowInsetBottom()+dp(24));return in;});
- LinearLayout header=row(root,48,0);TextView logo=text("◒  AURA",23,green);logo.setTypeface(Typeface.DEFAULT_BOLD);header.addView(logo,new LinearLayout.LayoutParams(-2,-1));header.addView(text(" DESK",23,muted),new LinearLayout.LayoutParams(0,-1,1));
+ LinearLayout header=row(root,48,0);ImageView mark=new ImageView(this);mark.setImageResource(getResources().getIdentifier("ic_aura","drawable",getPackageName()));header.addView(mark,new LinearLayout.LayoutParams(dp(36),dp(48)));TextView logo=text(" AURA",21,Color.WHITE);logo.setTypeface(Typeface.DEFAULT_BOLD);header.addView(logo,new LinearLayout.LayoutParams(-2,-1));TextView desk=text(" DESK",21,Color.WHITE);desk.setTypeface(Typeface.DEFAULT_BOLD);desk.getPaint().setShader(new LinearGradient(0,0,desk.getPaint().measureText(" DESK"),0,new int[]{0xff957aff,0xffff4fa3,0xffffb347},null,Shader.TileMode.CLAMP));header.addView(desk,new LinearLayout.LayoutParams(0,-1,1));
  header.addView(button("＋ Importar",false,v->pick()),new LinearLayout.LayoutParams(dp(108),dp(42)));
  LinearLayout nav=row(root,39,6);home=button("Início",false,v->page(false));library=button("Downloads",false,v->page(true));
  distribute(nav,home,0);distribute(nav,library,1);home.setTextColor(green);library.setTextColor(muted);
@@ -98,7 +98,7 @@ public class Main extends Activity {
  Button tab=button("Widgets",false,v->{
   boolean open=gallery.getVisibility()!=0;
   page(false);gallery.setVisibility(open?0:8);gestures.setVisibility(open?8:0);
-  v.setBackground(shape(open?green:0xff242932,12));((Button)v).setTextColor(open?ink:Color.WHITE);
+  v.setBackground(shape(open?green:0xff282331,12));((Button)v).setTextColor(open?ink:Color.WHITE);
   if(open){for(int n=0;n<8;n++){LinearLayout r=(LinearLayout)gallery.getChildAt(n);for(int t=0;t<4;t++)r.getChildAt(t).invalidate();}sizeStage(true);scroll.post(()->scroll.scrollTo(0,stage.getTop()));}
  });
  distribute(nav,tab,2);
@@ -120,7 +120,7 @@ public class Main extends Activity {
     }
    };
    tile.setContentDescription(Widgets.labels[id]+" "+styleName);
-   tile.setBackground(shape(0xff242932,12));distribute(group,tile,j);
+   tile.setBackground(shape(0xff282331,12));distribute(group,tile,j);
    tile.setOnClickListener(v->{
     CheckBox enabled=(CheckBox)picks.getChildAt(id);
     boolean same=enabled.isChecked()&&prefs.getInt(key+"Style",0)==style;
@@ -149,7 +149,7 @@ public class Main extends Activity {
 
  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setVisibility(8);
  body.addView(button("Tamanho, cor e opacidade",false,v->{
-  gallery.setVisibility(8);gestures.setVisibility(0);tab.setBackground(shape(0xff242932,12));tab.setTextColor(Color.WHITE);
+  gallery.setVisibility(8);gestures.setVisibility(0);tab.setBackground(shape(0xff282331,12));tab.setTextColor(Color.WHITE);
   panel.setVisibility(panel.getVisibility()==0?8:0);
   scroll.post(()->scroll.smoothScrollTo(0,stage.getTop()));
  }),params(40,3));body.addView(panel);
@@ -195,7 +195,7 @@ public class Main extends Activity {
   LinearLayout options=row(videoOptions,42,4);
  for(String key:new String[]{"economy","wallAudio"}){CheckBox c=new CheckBox(this);c.setText(key.equals("economy")?"Poupar GPU":"Som no fundo");c.setTextColor(Color.WHITE);c.setChecked(prefs.getBoolean(key,false));c.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean(key,on).apply());distribute(options,c,options.getChildCount());}
  label(body,"PAISAGENS");LinearLayout tiles=row(body,66,4);
- for(int i=0;i<names.length;i++){final int j=i;ImageButton tile=new ImageButton(this);tile.setBackground(shape(0xff242932,10));tile.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.setClipToOutline(true);tile.setContentDescription(names[i]);tile.setPadding(0,0,0,0);
+ for(int i=0;i<names.length;i++){final int j=i;ImageButton tile=new ImageButton(this);tile.setBackground(shape(0xff282331,10));tile.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.setClipToOutline(true);tile.setContentDescription(names[i]);tile.setPadding(0,0,0,0);
  try(InputStream is=getAssets().open("landscape-"+i+(i==4?".webp":".png"))){BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=4;tile.setImageBitmap(BitmapFactory.decodeStream(is,null,o));}catch(Exception ignored){}
  tile.setOnClickListener(v->{resetPosition();prefs.edit().putInt("index",j).remove("uri").remove("video").apply();refresh();});distribute(tiles,tile,i);}
  controls=new LinearLayout(this);controls.setOrientation(1);body.addView(controls);
@@ -221,7 +221,7 @@ public class Main extends Activity {
  SeekBar bar=new SeekBar(this);sliders.put(key,bar);bar.setMax(max-min);bar.setProgress(val-min);line.addView(bar,new LinearLayout.LayoutParams(0,-1,1));
  bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int i,boolean u){prefs.edit().putInt(key,min+i).apply();tag.setText(name+"  "+(min+i)+"%");if(key.equals("volume")){video.muted=(min+i)==0;audio.setText(video.muted?"Ouvir":"Silenciar");video.sound();}}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){if(key.equals("tempo"))video.speed();if(!video.live&&video.canvas!=null)video.canvas.repaint();}});
  }
- void mark(){for(int i=0;i<4;i++){boolean active=prefs.getInt("fx",1)==i;effects[i].setTextColor(active?ink:Color.WHITE);effects[i].setBackground(shape(active?green:0xff242932,12));}}
+ void mark(){for(int i=0;i<4;i++){boolean active=prefs.getInt("fx",1)==i;effects[i].setTextColor(active?ink:Color.WHITE);effects[i].setBackground(shape(active?green:0xff282331,12));}}
  void refresh(){syncSliders();
  mark();boolean isVideo=prefs.getBoolean("video",false);String uri=prefs.getString("uri","");
  title.setText(uri.isEmpty()?names[prefs.getInt("index",0)]:prefs.getString("title",isVideo?"Meu vídeo":"Minha imagem"));

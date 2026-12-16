@@ -20,8 +20,8 @@ using B=System.Windows.Controls.Button;
 
 [assembly: System.Reflection.AssemblyTitle("Aura Desk")]
 [assembly: System.Reflection.AssemblyProduct("Aura Desk")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
 partial class Aura:SW {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string c,string n);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p,IntPtr after,string c,string n);
@@ -86,11 +86,11 @@ partial class Aura:SW {
  ComboBox filter;
  B apply,pause;
  DispatcherTimer timer=new DispatcherTimer();
- const string accent="#B7F476",dim="#ABB1BB",panel="#1C2026",bg="#101216";
+ const string accent="#FF739D",dim="#ABB1BB",panel="#1C1924",bg="#101014";
  static SolidColorBrush Paint(string hex){return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));}
  static TextBlock Label(string s,double size,string col){return new TextBlock{Text=s,FontSize=size,Foreground=Paint(col),VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};}
  static B Button(string text,Action action,bool primary=false){
- var b=new B{Content=text,Height=36,Background=Paint(primary?accent:"#272C33"),Foreground=Paint(primary?"#10170C":"#F0F2F5"),FontWeight=FontWeights.SemiBold,Padding=new Thickness(15,0,15,0),BorderThickness=new Thickness(0),Cursor=System.Windows.Input.Cursors.Hand};
+ var b=new B{Content=text,Height=36,Background=primary?(Brush)new LinearGradientBrush(Paint("#FF4FA3").Color,Paint("#FFB347").Color,0):Paint("#2A2634"),Foreground=Paint(primary?"#10170C":"#F0F2F5"),FontWeight=FontWeights.SemiBold,Padding=new Thickness(15,0,15,0),BorderThickness=new Thickness(0),Cursor=System.Windows.Input.Cursors.Hand};
  var t=new ControlTemplate(typeof(B));var box=new FrameworkElementFactory(typeof(Border));box.SetValue(Border.CornerRadiusProperty,new CornerRadius(8));box.SetValue(Border.BackgroundProperty,new TemplateBindingExtension(B.BackgroundProperty));box.SetValue(Border.PaddingProperty,new TemplateBindingExtension(B.PaddingProperty));
  var c=new FrameworkElementFactory(typeof(ContentPresenter));c.SetValue(HorizontalAlignmentProperty,HorizontalAlignment.Center);c.SetValue(VerticalAlignmentProperty,VerticalAlignment.Center);box.AppendChild(c);t.VisualTree=box;b.Template=t;
  b.MouseEnter+=delegate{b.Opacity=.78;}; b.MouseLeave+=delegate{b.Opacity=1;};b.Click+=delegate{Safe(action);};return b;}
@@ -111,7 +111,9 @@ partial class Aura:SW {
  Title="Aura Desk";Width=1070;Height=748;ResizeMode=ResizeMode.CanMinimize;WindowStartupLocation=WindowStartupLocation.CenterScreen;Background=Paint(bg);FontFamily=new FontFamily("Segoe UI");FontSize=13;
  var main=new StackPanel{Margin=new Thickness(26,19,26,12)};Content=new Viewbox{Child=main,Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly};
  var head=Add(main,new Grid{Width=998,Height=42});
- var brand=Add(head,Row());Add(brand,new Image{Source=Icon,Width=36,Height=36});Add(brand,Label("AURA",22,"#FFFFFF"),10).FontWeight=FontWeights.Bold;Add(brand,Label("DESK",22,dim),5);
+ var logo=D.Icon.ExtractAssociatedIcon(Forms.Application.ExecutablePath);
+ Icon=Imaging.CreateBitmapSourceFromHIcon(logo.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+ var brand=Add(head,Row());Add(brand,new Image{Source=Icon,Width=36,Height=36});Add(brand,Label("AURA",22,"#FFFFFF"),10).FontWeight=FontWeights.Bold;var desk=Add(brand,Label("DESK",22,accent),5);desk.FontWeight=FontWeights.Bold;desk.Foreground=new LinearGradientBrush(new GradientStopCollection{new GradientStop(Paint("#957AFF").Color,0),new GradientStop(Paint("#FF4FA3").Color,.5),new GradientStop(Paint("#FFB347").Color,1)},0);
  var actions=Add(head,Row());actions.HorizontalAlignment=HorizontalAlignment.Right;
  Add(actions,Button("Widgets",Widgets));Add(actions,Button("Estúdio",Editor),7);Add(actions,Button("Playlist e Web",Manager),7);Add(actions,Button("Oficina Steam",Shop),7);
  Add(actions,Button("Downloads",Downloads),8);Add(actions,Button("Wallpaper local",LocalWallpaper,true),8);
@@ -155,8 +157,6 @@ partial class Aura:SW {
  search.TextChanged+=delegate{page=0;Draw();};filter.SelectionChanged+=delegate{page=0;Draw();};
  still.Click+=delegate{if(current!=null)SelectItem(current);};
  AllowDrop=true;Drop+=delegate(object s,DragEventArgs e){if(e.Data.GetDataPresent(DataFormats.FileDrop))Safe(()=>Include((string[])e.Data.GetData(DataFormats.FileDrop)));};
- var logo=D.Icon.ExtractAssociatedIcon(Forms.Application.ExecutablePath);
- Icon=Imaging.CreateBitmapSourceFromHIcon(logo.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
  tray=new Forms.NotifyIcon{Icon=logo,Text="Aura Desk",Visible=true};
  var menu=new Forms.ContextMenu();menu.MenuItems.Add("Abrir Aura Desk",delegate{Open();});menu.MenuItems.Add("Pausar / continuar",delegate{Safe(Pause);});menu.MenuItems.Add("Restaurar Windows",delegate{Safe(Restore);});menu.MenuItems.Add("Sair",delegate{quitting=true;Close();});tray.ContextMenu=menu;tray.DoubleClick+=delegate{Open();};
  Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(!quitting){e.Cancel=true;Hide();}else{timer.Stop();StopMedia();tray.Dispose();logo.Dispose();}};
