@@ -331,6 +331,11 @@ partial class Aura {
  run("!Move "+(area.Left+(area.Width-r.r+r.l)/2)+" "+(area.Top+(area.Height-r.b+r.t)/2)+" \""+cfg+"\"");}),7);
  Add(controls,Button("Ignorar cliques",()=>{if(live()){run("!ClickThrough 1 \""+cfg+"\"");note.Text="O mouse atravessa o widget. Use Permitir arraste para editar.";}}));
  Add(controls,Button("Permitir arraste",unlock),7);
+ Add(controls,Button("Cores",()=>{if(path=="")return;ChooseTint(dlg,path,async ()=>{
+ if(!live()){note.Text="Cor salva. Ative o widget para ver.";return;}
+ string target=path;run("!Refresh \""+cfg+"\"");await System.Threading.Tasks.Task.Delay(650);
+ if(dlg.IsVisible&&path==target)Safe(()=>show(true));
+ });}),7);
  var dirs=new Queue<DirectoryInfo>();dirs.Enqueue(new DirectoryInfo(root));
  var entries=new List<FileInfo>();
  while(dirs.Count>0){

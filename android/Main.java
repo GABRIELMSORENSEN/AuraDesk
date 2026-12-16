@@ -92,8 +92,64 @@ public class Main extends Activity {
   check.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean(k,on).apply();overlay.invalidate();});
   distribute(picks,check,id);
  }
+ SeekBar[] opacity=new SeekBar[3];
+ LinearLayout gallery=new LinearLayout(this);gallery.setOrientation(1);gallery.setVisibility(8);
+ body.addView(gallery,body.indexOfChild(gestures));
+ Button tab=button("Widgets",false,v->{
+  boolean open=gallery.getVisibility()!=0;
+  page(false);gallery.setVisibility(open?0:8);gestures.setVisibility(open?8:0);
+  v.setBackground(shape(open?green:0xff242932,12));((Button)v).setTextColor(open?ink:Color.WHITE);
+  if(open){for(int n=0;n<8;n++){LinearLayout r=(LinearLayout)gallery.getChildAt(n);for(int t=0;t<4;t++)r.getChildAt(t).invalidate();}sizeStage(true);scroll.post(()->scroll.scrollTo(0,stage.getTop()));}
+ });
+ distribute(nav,tab,2);
+ for(int i=0;i<8;i++){
+  final int id=i<3?i:0;String key=Widgets.keys[id];
+  LinearLayout group=row(gallery,80,6);
+  for(int j=0;j<4;j++){
+   final int style=i<3?j:4+(i-3)*4+j;String styleName=style<4?Widgets.styles[id][style]:RainClocks.names[style-4];
+   View tile=new View(this){
+    protected void onDraw(Canvas c){
+     int w=getWidth(),h=getHeight();
+     boolean selected=widgets.enabled(id)&&prefs.getInt(key+"Style",0)==style;
+     Paint stroke=new Paint(Paint.ANTI_ALIAS_FLAG);stroke.setColor(selected?green:muted);
+     stroke.setTextSize(dp(11));stroke.setTextAlign(Paint.Align.CENTER);
+     stroke.setTextSize(Math.min(dp(11),dp(11)*(w-10)/stroke.measureText(styleName)));c.drawText(styleName,w/2,h-dp(9),stroke);
+     if(selected){stroke.setStyle(Paint.Style.STROKE);stroke.setStrokeWidth(dp(2));c.drawRoundRect(3,3,w-3,h-3,dp(12),dp(12),stroke);}
+     
+     if(widgets.minute>=0)widgets.render(c,w,h-dp(21),id,style,true);postInvalidateDelayed(60000-System.currentTimeMillis()%60000);
+    }
+   };
+   tile.setContentDescription(Widgets.labels[id]+" "+styleName);
+   tile.setBackground(shape(0xff242932,12));distribute(group,tile,j);
+   tile.setOnClickListener(v->{
+    CheckBox enabled=(CheckBox)picks.getChildAt(id);
+    boolean same=enabled.isChecked()&&prefs.getInt(key+"Style",0)==style;
+    prefs.edit().putInt(key+"Style",style).apply();enabled.setChecked(!same);overlay.invalidate();
+    if(style>=4&&!same)((CheckBox)picks.getChildAt(1)).setChecked(false);
+    for(int n=0;n<8;n++){LinearLayout r=(LinearLayout)gallery.getChildAt(n);for(int t=0;t<4;t++)r.getChildAt(t).invalidate();}
+   });
+  }
+ }
+ LinearLayout catalog=row(gallery,40,5);
+ Button packs=button("Rainmeter ↓",false,null);
+ distribute(catalog,packs,0);
+ distribute(catalog,button("Cores",false,v->new ColorWheel(this,overlay,"clock").showPicker(opacity[0])),1);
+ distribute(catalog,button("Aplicar",true,v->applyWallpaper()),2);
+ final int[] pageId={0};
+ Runnable layout=()->{
+  int page=pageId[0];
+  for(int n=0;n<8;n++)gallery.getChildAt(n).setVisibility(n/3==page?0:8);
+  packs.setText(new String[]{"Rainmeter ›","Mais ›","Nativos ›"}[page]);
+ };
+ packs.setOnClickListener(v->{pageId[0]=(pageId[0]+1)%3;layout.run();});
+ pageId[0]=1;layout.run();
+ gallery.addView(text("Mond + mnml UI   •   Toque para escolher ou remover",12,muted),params(30,0));
+ home.setOnClickListener(v->{if(gallery.getVisibility()==0)tab.performClick();else page(false);});
+ library.setOnClickListener(v->{if(gallery.getVisibility()==0)tab.performClick();page(true);});
+
  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setVisibility(8);
  body.addView(button("Tamanho, cor e opacidade",false,v->{
+  gallery.setVisibility(8);gestures.setVisibility(0);tab.setBackground(shape(0xff242932,12));tab.setTextColor(Color.WHITE);
   panel.setVisibility(panel.getVisibility()==0?8:0);
   scroll.post(()->scroll.smoothScrollTo(0,stage.getTop()));
  }),params(40,3));body.addView(panel);
@@ -101,7 +157,7 @@ public class Main extends Activity {
   String k=Widgets.keys[i]; final int top=Widgets.tops[i];
   LinearLayout actions=row(panel,38,8);
   distribute(actions,text(Widgets.labels[i],14,green),0);
-  distribute(actions,button("Cor",false,v->{prefs.edit().putInt(k+"Color",(prefs.getInt(k+"Color",0)+1)%Widgets.colors.length).apply();overlay.invalidate();}),1);
+  final int slot=i;distribute(actions,button("Cores",false,v->new ColorWheel(this,overlay,k).showPicker(opacity[slot])),1);
   distribute(actions,button("Peso",false,v->{prefs.edit().putBoolean(k+"Bold",!prefs.getBoolean(k+"Bold",false)).apply();overlay.invalidate();}),2);
   distribute(actions,button("Repor",false,v->{prefs.edit().putInt(k+"X",50).putInt(k+"Y",top).apply();overlay.invalidate();}),3);
   for(String suffix:new String[]{"Size","Alpha"}){
@@ -109,7 +165,7 @@ public class Main extends Activity {
    String key=k+suffix,name=size?"Tamanho":"Opacidade";
    LinearLayout line=row(panel,34,0);TextView tag=text("",12,muted);
    line.addView(tag,new LinearLayout.LayoutParams(dp(112),-1));
-   SeekBar bar=new SeekBar(this);bar.setMax((size?220:100)-low);
+   SeekBar bar=new SeekBar(this);bar.setMax((size?220:100)-low);if(!size)opacity[i]=bar;
    int val=prefs.getInt(key,100);bar.setProgress(val-low);tag.setText(name+" "+val+"%");
    line.addView(bar,new LinearLayout.LayoutParams(0,-1,1));
    bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){

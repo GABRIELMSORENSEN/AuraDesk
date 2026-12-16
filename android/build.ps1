@@ -12,7 +12,7 @@ function Invoke-BuildStep([string]$program,[string[]]$arguments){
 }
 Invoke-BuildStep "$tools\aapt2.exe" @('compile','--dir','res','-o',"$out\res.zip")
 Invoke-BuildStep "$tools\aapt2.exe" @('link','-o',"$out\base.apk",'-I',$api,'--manifest','AndroidManifest.xml','-A','assets',"$out\res.zip")
-Invoke-BuildStep javac @('-encoding','UTF-8','--release','8','-classpath',$api,'-d',"$out\classes",'Main.java','AuraWallpaper.java','Downloads.java','Clip.java','VideoCanvas.java','Drag.java','Widgets.java')
+Invoke-BuildStep javac @('-encoding','UTF-8','--release','8','-classpath',$api,'-d',"$out\classes",'Main.java','AuraWallpaper.java','Downloads.java','Clip.java','VideoCanvas.java','Drag.java','Widgets.java','RainClocks.java','ColorWheel.java')
 Invoke-BuildStep jar @('cf',"$out\classes.jar",'-C',"$out\classes",'.')
 Invoke-BuildStep "$tools\d8.bat" @('--lib',$api,'--min-api','26','--output',"$out\dex","$out\classes.jar")
 Invoke-BuildStep jar @('uf',"$out\base.apk",'-C',"$out\dex",'classes.dex')
