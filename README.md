@@ -4,14 +4,14 @@
 
 Papéis de parede animados para Windows e Android. Funciona sem Wallpaper Engine e sem conta Steam.
 
-**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.0/AuraDesk-1.3-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
+**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.1/AuraDesk-1.3.1-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
 
-![Biblioteca do Aura Desk com as quatro paisagens originais](images/windows.png)
+![Biblioteca atual do Aura Desk no Windows](site/public/windows.webp)
 
 ## Primeiros passos no Windows
 
 1. Extraia o ZIP inteiro em uma pasta permanente e abra `AuraDesk.exe`. Mantenha as DLLs ao lado dele.
-2. Escolha uma das paisagens, importe uma foto, GIF, HTML ou vídeo ou arraste o arquivo para a biblioteca.
+2. Abra **Wallpaper local** e escolha arquivos ou uma pasta. A importação de pasta lê fotos, GIFs e vídeos diretamente nela. Use o filtro **Locais** para reencontrá-los. Mantenha os originais no mesmo caminho.
 3. Clique em **Estúdio** e ajuste partículas, brilho, escala, espelhamento, velocidade, parallax, cor, relógio e visualizador de áudio. Cada item guarda seus próprios ajustes.
 4. Selecione **Salvar cena e aplicar**. A opção **Iniciar com o Windows** registra o aplicativo no login do seu usuário.
 

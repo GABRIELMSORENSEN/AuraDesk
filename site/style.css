@@ -499,3 +499,174 @@ body {
     height: 50svh;
   }
 }
+
+#inicio {
+  grid-template-columns: 44% 56%;
+}
+h1 {
+  font-size: min(9vw, 17vh, 155px);
+}
+.intro p {
+  max-width: 23em;
+}
+.art {
+  perspective: 1300px;
+}
+.monitor {
+  width: 100%;
+  position: relative;
+  padding: 1.35%;
+  border: 2px solid #686671;
+  border-radius: 2.4%/3.3%;
+  background: #08080a;
+  box-shadow: 0 30px 80px #090516aa;
+  transform: rotateY(-7deg);
+}
+.monitor img {
+  width: 100%;
+  display: block;
+}
+.monitor:before,
+.monitor:after {
+  content: "";
+  position: absolute;
+  left: 42%;
+  top: 100%;
+  width: 16%;
+  height: 12%;
+  background: linear-gradient(#16151c, #555461 95%, #16151c);
+}
+.monitor:after {
+  top: 112%;
+  left: 32%;
+  width: 36%;
+  height: 1.7%;
+  border-radius: 3px;
+  background: linear-gradient(#777682, #2c2b35);
+}
+#desktop {
+  padding-block: 8vw;
+}
+.tour {
+  display: grid;
+  grid-template-columns: 34% 62%;
+  gap: 4%;
+  align-items: center;
+  margin-top: 48px;
+}
+.steps button {
+  display: block;
+  height: auto;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #eee;
+  text-align: left;
+  border-top: 1px solid var(--edge);
+  padding: 19px 8px;
+  font:
+    700 21px "Manrope Variable",
+    sans-serif;
+}
+.steps span {
+  display: block;
+  font-size: 14px;
+  line-height: 1.6;
+  font-weight: 500;
+  color: #cdcbd2;
+  margin-top: 5px;
+}
+.steps button[aria-pressed="true"],
+.steps button:hover {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.steps #play {
+  font-size: 14px;
+}
+.showcase {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.42;
+  perspective: 1200px;
+  background: radial-gradient(#48355e, transparent 72%);
+}
+.showcase img {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+  min-width: 0;
+  max-height: 40vw;
+}
+.showcase img:not(:first-child) {
+  visibility: hidden;
+}
+.marquee div {
+  display: flex;
+  white-space: nowrap;
+  width: max-content;
+  line-height: 1.3;
+}
+.marquee span {
+  flex: none;
+  padding-right: 0.25em;
+}
+@media (max-width: 1050px) {
+  .intro .buttons {
+    gap: 12px;
+  }
+  .intro .demo {
+    font-size: 12px;
+  }
+  .intro .pill {
+    padding-inline: 15px;
+  }
+  .tour {
+    grid-template-columns: 40% 57%;
+    gap: 3%;
+  }
+}
+@media (max-width: 730px) {
+  h1 {
+    font-size: 19vw;
+  }
+  .art {
+    height: 78vw;
+    width: 100%;
+    margin: 0;
+  }
+  .intro p {
+    max-width: 100%;
+  }
+  .tour {
+    display: flex;
+    flex-direction: column-reverse;
+    margin-top: 22px;
+  }
+  .showcase,
+  .steps {
+    width: 100%;
+  }
+  .showcase img {
+    max-height: 61vw;
+  }
+  .steps {
+    margin-top: 18px;
+  }
+  .steps button {
+    font-size: 17px;
+    padding: 12px 4px;
+  }
+  .steps span {
+    display: none;
+  }
+  .steps [aria-pressed="true"] span {
+    display: block;
+  }
+  #desktop {
+    padding-bottom: 80px;
+  }
+}

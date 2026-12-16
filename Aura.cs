@@ -20,8 +20,8 @@ using B=System.Windows.Controls.Button;
 
 [assembly: System.Reflection.AssemblyTitle("Aura Desk")]
 [assembly: System.Reflection.AssemblyProduct("Aura Desk")]
-[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.3.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.1.0")]
 partial class Aura:SW {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string c,string n);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p,IntPtr after,string c,string n);
@@ -114,7 +114,7 @@ partial class Aura:SW {
  var brand=Add(head,Row());Add(brand,new Image{Source=Icon,Width=36,Height=36});Add(brand,Label("AURA",22,"#FFFFFF"),10).FontWeight=FontWeights.Bold;Add(brand,Label("DESK",22,dim),5);
  var actions=Add(head,Row());actions.HorizontalAlignment=HorizontalAlignment.Right;
  Add(actions,Button("Widgets",Widgets));Add(actions,Button("Estúdio",Editor),7);Add(actions,Button("Playlist e Web",Manager),7);Add(actions,Button("Oficina Steam",Shop),7);
- Add(actions,Button("Downloads",Downloads),8);Add(actions,Button("＋  Importar",Import,true),8);
+ Add(actions,Button("Downloads",Downloads),8);Add(actions,Button("Wallpaper local",LocalWallpaper,true),8);
  var layout=Add(main,Row(),0,19);
  var left=Add(layout,new StackPanel{Width=641});
  var screen=Add(left,new Grid{Width=641,Height=326,ClipToBounds=true,Background=Paint(panel)});
@@ -131,7 +131,7 @@ partial class Aura:SW {
  count=Add(tools,Label("",16,"#FFFFFF"));count.FontWeight=FontWeights.SemiBold;
  var controls=Add(tools,Row());controls.HorizontalAlignment=HorizontalAlignment.Right;
  Add(controls,Label("Buscar",12,dim));search=Add(controls,new TextBox{Width=112,Height=31,Background=Paint(panel),Foreground=Paint("#FFFFFF"),CaretBrush=Brushes.White,VerticalContentAlignment=VerticalAlignment.Center,Padding=new Thickness(9,0,0,0),BorderThickness=new Thickness(0),ToolTip="Buscar por nome"},6);
- filter=Add(controls,new ComboBox{Width=94,Height=31,ItemsSource=new[]{"Todos","Favoritos","Aura","Vídeo","Foto","GIF","HTML","Web","Cena"},SelectedIndex=0,VerticalContentAlignment=VerticalAlignment.Center},7);
+ filter=Add(controls,new ComboBox{Width=94,Height=31,ItemsSource=new[]{"Todos","Favoritos","Aura","Vídeo","Foto","GIF","HTML","Web","Cena","Locais"},SelectedIndex=0,VerticalContentAlignment=VerticalAlignment.Center},7);
  Add(controls,Button("‹",()=>{page=Math.Max(0,page-1);Draw();}),7);Add(controls,Button("›",()=>{page++;Draw();}),4);
  library=Add(left,new StackPanel{Height=205},0,6);
  var right=Add(layout,new Border{Background=Paint(panel),CornerRadius=new CornerRadius(14),Width=337,Height=594,Padding=new Thickness(21,17,21,14)},20);
@@ -198,12 +198,32 @@ partial class Aura:SW {
  }
  static bool Other(string f){return new[]{".gif",".htm",".html"}.Contains(Path.GetExtension(f).ToLowerInvariant());}
  void AddFile(string f){if(File.Exists(f)&&(Photo(f)||Video(f)||Other(f))&&!items.Any(i=>i.file==f))items.Insert(0,new Item{name=Path.GetFileNameWithoutExtension(f),file=f,cover=Video(f)?"":f,kind=Photo(f)?"Foto":Video(f)?"Vídeo":f.EndsWith(".gif",StringComparison.OrdinalIgnoreCase)?"GIF":"HTML"});}
- void Include(string[] files){foreach(string f in files.Where(x=>Photo(x)||Video(x)||Other(x)))if(!pref.files.Contains(f))pref.files.Add(f);Save();search.Clear();filter.SelectedIndex=0;Scan();var it=items.FirstOrDefault(i=>files.Contains(i.file));if(it!=null)SelectItem(it);}
+ void Include(string[] files){
+ var valid=files.Where(x=>File.Exists(x)&&(Photo(x)||Video(x)||Other(x))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+ if(valid.Length==0){MessageBox.Show("Nenhum arquivo compatível encontrado.");return;}
+ foreach(var f in valid.Reverse()){pref.files.Remove(f);pref.files.Add(f);}
+ Save();search.Clear();filter.SelectedIndex=9;Scan();
+ var list=items.Where(i=>pref.files.Contains(i.file)).ToList();
+ int index=list.FindIndex(i=>i.file==valid[0]);
+ if(index>=0){page=index/8;Draw();SelectItem(list[index]);}
+ }
+ void LocalWallpaper(){
+ StackPanel box;var w=Dialog("Wallpaper local",530,335,out box);
+ Add(box,Label("Use uma foto, GIF ou vídeo salvo no computador.",14,dim),0,13);
+ Add(box,Button("Escolher arquivos",()=>{w.Close();Import();},true),0,18);
+ Add(box,Button("Importar mídia de uma pasta",()=>{
+ using(var folder=new Forms.FolderBrowserDialog{Description="Importar fotos, GIFs e vídeos desta pasta",ShowNewFolderButton=false}){
+ if(folder.ShowDialog()!=Forms.DialogResult.OK)return;
+ var files=Directory.GetFiles(folder.SelectedPath).Where(f=>Photo(f)||Video(f)||f.EndsWith(".gif",StringComparison.OrdinalIgnoreCase)).ToArray();
+ w.Close();Include(files);}}),0,9);
+ Add(box,Button("Ver wallpapers locais",()=>{w.Close();search.Clear();filter.SelectedIndex=9;page=0;Draw();var first=items.FirstOrDefault(i=>pref.files.Contains(i.file));if(first!=null)SelectItem(first);}),0,9);
+ Add(box,Label("Os arquivos ficam no local de origem. Use Aplicar ao desktop para confirmar.",12,dim),0,14);w.ShowDialog();
+ }
  void Import(){var dlg=new OpenFileDialog{Multiselect=true,Filter="Mídia|*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff;*.mp4;*.wmv;*.m4v;*.mov;*.avi;*.gif;*.html;*.htm"};if(dlg.ShowDialog()==true)Include(dlg.FileNames);}
  static BitmapSource Thumb(string path,int size){
  try{if(!File.Exists(path))return null;var b=new BitmapImage();b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;b.DecodePixelWidth=size;b.UriSource=new Uri(path);b.EndInit();b.Freeze();return b;}catch{return null;}}
  void Draw(){
- library.Children.Clear();var list=items.Where(i=>(filter.SelectedIndex==0||filter.SelectedIndex==1&&pref.favorites.Contains(i.file)||i.kind==(string)filter.SelectedItem)&&i.name.IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+ library.Children.Clear();var list=items.Where(i=>(filter.SelectedIndex==0||filter.SelectedIndex==1&&pref.favorites.Contains(i.file)||filter.SelectedIndex==9&&pref.files.Contains(i.file)||i.kind==(string)filter.SelectedItem)&&i.name.IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).ToList();
  int pages=Math.Max(1,(list.Count+7)/8);page=Math.Min(page,pages-1);count.Text="Biblioteca   ·   "+list.Count+"     "+(page+1)+"/"+pages;
  StackPanel row=null;int n=0;
  foreach(var it in list.Skip(page*8).Take(8)){
