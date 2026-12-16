@@ -117,12 +117,6 @@ if (!reduced) {
     });
     ScrollTrigger.refresh();
   });
-  gsap.to(".marquee div", {
-    xPercent: -25,
-    duration: 14,
-    repeat: -1,
-    ease: "none",
-  });
   gsap.from("article", {
     y: 42,
     opacity: 0,
