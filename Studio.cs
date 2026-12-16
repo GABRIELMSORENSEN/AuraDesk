@@ -171,12 +171,52 @@ partial class Aura {
  Add(box,Label("Pausar enquanto um destes processos estiver aberto",13,dim),0,18);
  var apps=Add(box,new TextBox{Height=30,Text=pref.apps},0,7);Add(box,Label("Separe por vírgula. Exemplo  VRChat.exe, vrserver.exe",12,dim),0,8);
  Add(box,Button("Salvar",()=>{int m;if(!int.TryParse(interval.Text,out m)||m<1||m>1440)throw new Exception("Informe de 1 a 1440 minutos.");pref.minutes=m;pref.apps=apps.Text;pref.rotate=auto.IsChecked==true;pref.shuffle=shuffle.IsChecked==true;next=DateTime.Now.AddMinutes(m);Save();w.Close();},true),0,18);w.ShowDialog();}
+ bool sending=false;
+ async void SendPhone(Item it,TextBlock message){
+ var output=message??status;
+ if(sending){output.Text="Envio em andamento.";return;}
+ string id=it==null?"":Path.GetFileName(Path.GetDirectoryName(it.project));
+ if(it!=null&&!System.Text.RegularExpressions.Regex.IsMatch(id,"^[0-9]+$"))return;
+ sending=true;
+ try{
+ var script=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Send-Workshop.ps1");
+ if(!File.Exists(script))throw new Exception("Extraia o ZIP completo do Aura Desk.");
+ output.Text=it==null?"Enviando catálogo e capas…":"Enviando vídeo e catálogo…";
+ var info=new ProcessStartInfo("powershell.exe","-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""+script+"\""+(it==null?"":" -VideoId "+id)){CreateNoWindow=true,UseShellExecute=false,RedirectStandardError=true,RedirectStandardOutput=true};
+ using(var proc=Process.Start(info)){
+ var err=proc.StandardError.ReadToEndAsync();var log=proc.StandardOutput.ReadToEndAsync();
+ await System.Threading.Tasks.Task.Run(()=>proc.WaitForExit());await log;
+ string error=await err;
+ if(proc.ExitCode!=0){output.Text="Falha no envio. Confira a conexão USB.";MessageBox.Show(error,"Envio para Android");return;}
+ output.Text="Enviado. No celular, abra Downloads e toque em Atualizar.";}
+ }catch(Exception ex){output.Text=ex.Message;}finally{sending=false;}}
+ void Downloads(){
+ StackPanel box;var w=Dialog("Downloads",730,620,out box);var bar=Add(box,Row(),0,13);
+ var q=Add(bar,new TextBox{Width=240,Height=32,VerticalContentAlignment=VerticalAlignment.Center,ToolTip="Buscar por nome ou ID",Background=Paint(panel),Foreground=Brushes.White,CaretBrush=Brushes.White,Padding=new Thickness(8,0,0,0)});
+ var kind=Add(bar,new ComboBox{ItemsSource=new[]{"Oficina","Vídeo","Cena","Web","Importados"},SelectedIndex=0,Height=32,Width=125,VerticalContentAlignment=VerticalAlignment.Center},8);
+ var countLabel=Add(box,Label("",13,dim),0,12);
+ var list=Add(box,new ListBox{Height=330,DisplayMemberPath="Text",Background=Paint(panel),Foreground=Brushes.White,BorderThickness=new Thickness(0)},0,8);
+ var note=Add(box,Label("USB com ADB autorizado. Envie as capas ou selecione um vídeo completo.",13,dim),0,12);note.TextWrapping=TextWrapping.Wrap;
+ var row=Add(box,Row(),0,14);
+ Func<Item> selected=()=>list.SelectedValue as Item;
+ Action open=()=>{var it=selected();if(it==null)return;w.Close();search.Clear();filter.SelectedIndex=0;page=items.IndexOf(it)/8;SelectItem(it);};
+ Action refresh=()=>{
+ var found=items.Where(i=>i.kind!="Aura"&&(kind.SelectedIndex==4?i.project==null:i.project!=null&&(kind.SelectedIndex==0||i.kind==(string)kind.SelectedItem))&&(i.name.IndexOf(q.Text,StringComparison.OrdinalIgnoreCase)>=0||i.project!=null&&Path.GetFileName(Path.GetDirectoryName(i.project)).Contains(q.Text))).OrderBy(i=>i.kind=="Vídeo"?0:1).ThenBy(i=>i.name).ToArray();
+ list.SelectedValuePath="Item";list.ItemsSource=found.Select(i=>new {Item=i,Text="  "+(i.kind=="Cena"?"Capa":i.kind)+"    ·    "+i.name}).ToArray();
+ countLabel.Text=found.Length+" itens nesta lista    /    "+items.Count(i=>i.project!=null)+" da Oficina no PC    /    "+items.Count(i=>i.project!=null&&i.kind=="Vídeo")+" vídeos";};
+ q.TextChanged+=delegate{refresh();};kind.SelectionChanged+=delegate{refresh();};list.MouseDoubleClick+=delegate{Safe(open);};
+ Add(bar,Button("Atualizar",()=>{Scan();refresh();}),8);
+ Add(row,Button("Abrir na biblioteca",open,true));Add(row,Button("Enviar catálogo ao Android",()=>SendPhone(null,note)),7);
+ Add(row,Button("Enviar vídeo",()=>{var it=selected();if(it==null||it.project==null||it.kind!="Vídeo"){note.Text="Selecione um vídeo da Oficina.";return;}SendPhone(it,note);}),7);
+ Scan();refresh();w.ShowDialog();
+ }
  void MenuFor(Grid card,Item it){
  var menu=card.ContextMenu=new ContextMenu();
  Action<string,Action> add=(name,act)=>{var m=new MenuItem{Header=name};m.Click+=delegate{Safe(act);};menu.Items.Add(m);};
  add(pref.favorites.Contains(it.file)?"Remover dos favoritos":"Favoritar",()=>{if(!pref.favorites.Remove(it.file))pref.favorites.Add(it.file);Save();Draw();});
  add(pref.queue.Contains(it.file)?"Remover da playlist":"Adicionar à playlist",()=>{if(!pref.queue.Remove(it.file))pref.queue.Add(it.file);Save();Draw();});
  add("Abrir no estúdio",()=>{SelectItem(it);Editor();});
+ if(it.project!=null&&it.kind=="Vídeo")add("Enviar ao Android",()=>SendPhone(it,null));
  if(File.Exists(it.file))add("Abrir pasta",()=>Process.Start("explorer.exe","/select,\""+it.file+"\""));
  if(pref.files.Contains(it.file)||pref.urls.Contains(it.file))add("Remover da biblioteca",()=>{pref.files.Remove(it.file);pref.urls.Remove(it.file);pref.favorites.Remove(it.file);pref.queue.Remove(it.file);Save();Scan();});
  }

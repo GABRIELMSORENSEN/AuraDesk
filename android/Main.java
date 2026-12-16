@@ -15,7 +15,15 @@ public class Main extends Activity {
  static final String[] names={"Horizonte âmbar","Mar de vidro","Órbita violeta","Luar de inverno"};
  static final int green=0xffb7f476,ink=0xff101216,muted=0xffadb5c1;
  SharedPreferences prefs;
- LinearLayout body,controls;
+ LinearLayout body,controls,root;
+ Downloads downloads;Button home,library;ScrollView scroll;
+ void page(boolean show){
+ scroll.setVisibility(show?View.GONE:View.VISIBLE);downloads.setVisibility(show?View.VISIBLE:View.GONE);
+ home.setTextColor(show?muted:green);library.setTextColor(show?green:muted);
+ if(show){video.pause();preview.live=false;downloads.reload();}else{scroll.scrollTo(0,0);preview.live=true;preview.invalidate();if(prefs.getBoolean("video",false))video.start();}
+ }
+ protected void onDestroy(){downloads.loader.shutdownNow();video.stopPlayback();super.onDestroy();}
+ 
  Surface preview;
  VideoView video;
  TextView title;
@@ -31,15 +39,19 @@ public class Main extends Activity {
  void label(LinearLayout box,String s){TextView t=text(s,11,muted);t.setLetterSpacing(.12f);box.addView(t,params(24,12));}
  public void onCreate(Bundle b){
  super.onCreate(b);prefs=getSharedPreferences("aura",0);
- ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(ink);scroll.setFillViewport(true);
- body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);setContentView(scroll);
- scroll.setOnApplyWindowInsetsListener((v,in)->{body.setPadding(dp(18),in.getSystemWindowInsetTop()+dp(10),dp(18),in.getSystemWindowInsetBottom()+dp(24));return in;});
- LinearLayout header=row(body,48,0);TextView logo=text("◒  AURA",23,green);logo.setTypeface(Typeface.DEFAULT_BOLD);header.addView(logo,new LinearLayout.LayoutParams(-2,-1));header.addView(text(" DESK",23,muted),new LinearLayout.LayoutParams(0,-1,1));
+ scroll=new ScrollView(this);scroll.setBackgroundColor(ink);scroll.setFillViewport(true);
+ body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(ink);setContentView(root);
+ root.setOnApplyWindowInsetsListener((v,in)->{root.setPadding(dp(18),in.getSystemWindowInsetTop()+dp(10),dp(18),in.getSystemWindowInsetBottom()+dp(24));return in;});
+ LinearLayout header=row(root,48,0);TextView logo=text("◒  AURA",23,green);logo.setTypeface(Typeface.DEFAULT_BOLD);header.addView(logo,new LinearLayout.LayoutParams(-2,-1));header.addView(text(" DESK",23,muted),new LinearLayout.LayoutParams(0,-1,1));
  header.addView(button("＋ Importar",false,v->pick()),new LinearLayout.LayoutParams(dp(108),dp(42)));
- title=text("",20,Color.WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);body.addView(title,params(36,10));
+ LinearLayout nav=row(root,39,6);home=button("Início",false,v->page(false));library=button("Downloads",false,v->page(true));
+ distribute(nav,home,0);distribute(nav,library,1);home.setTextColor(green);library.setTextColor(muted);
+ root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+ downloads=new Downloads(this);root.addView(downloads,new LinearLayout.LayoutParams(-1,0,1));downloads.setVisibility(View.GONE);
+ title=text("",20,Color.WHITE);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(Typeface.DEFAULT_BOLD);body.addView(title,params(36,10));
  stage=new FrameLayout(this);stage.setBackground(shape(0xff232635,18));stage.setClipToOutline(true);
- body.addView(stage,params(245,8));preview=new Surface(this);stage.addView(preview);video=new VideoView(this);stage.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
- video.setOnPreparedListener(m->{m.setVolume(0,0);m.setLooping(true);video.start();});
+ body.addView(stage,params(202,8));preview=new Surface(this);stage.addView(preview);video=new VideoView(this);stage.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+ video.setOnPreparedListener(m->{m.setVolume(0,0);m.setLooping(true);if(scroll.isShown())video.start();});
  video.setOnErrorListener((m,what,extra)->{toast("Vídeo incompatível. Tente MP4 H.264.");return true;});
  label(body,"PAISAGENS");LinearLayout tiles=row(body,66,4);
  for(int i=0;i<4;i++){final int j=i;ImageButton tile=new ImageButton(this);tile.setBackground(shape(0xff242932,10));tile.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.setClipToOutline(true);tile.setContentDescription(names[i]);tile.setPadding(0,0,0,0);
@@ -59,20 +71,30 @@ public class Main extends Activity {
  void mark(){for(int i=0;i<4;i++){boolean active=prefs.getInt("fx",1)==i;effects[i].setTextColor(active?ink:Color.WHITE);effects[i].setBackground(shape(active?green:0xff242932,12));}}
  void refresh(){
  mark();boolean isVideo=prefs.getBoolean("video",false);String uri=prefs.getString("uri","");
- title.setText(uri.isEmpty()?names[prefs.getInt("index",0)]:isVideo?"Meu vídeo":"Minha imagem");
+ title.setText(uri.isEmpty()?names[prefs.getInt("index",0)]:prefs.getString("title",isVideo?"Meu vídeo":"Minha imagem"));
  video.stopPlayback();controls.setVisibility(isVideo?8:0);preview.setVisibility(isVideo?8:0);video.setVisibility(isVideo?0:8);
  if(isVideo)video.setVideoURI(Uri.parse(uri));else{preview.scene.load();preview.invalidate();}}
  void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
- void pick(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"});startActivityForResult(i,7);}
+ void pick(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"});startActivityForResult(i,7);}
  protected void onActivityResult(int code,int result,Intent data){
  super.onActivityResult(code,result,data);if(code!=7||result!=RESULT_OK||data==null)return;
+ ClipData clips=data.getClipData();
+ if(clips!=null){
+ int count=0;
+ for(int k=0;k<clips.getItemCount();k++)try{
+ Uri src=clips.getItemAt(k).getUri();String type=getContentResolver().getType(src);
+ if(type==null||(!type.startsWith("image/")&&!type.startsWith("video/")))continue;
+ getContentResolver().takePersistableUriPermission(src,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+ downloads.remember(src,type.startsWith("video/"));count++;
+ }catch(Exception ignored){}
+ downloads.mode=2;downloads.query.setText("");page(true);toast("Arquivos importados  "+count);return;}
  Uri u=data.getData();try{String mime=getContentResolver().getType(u);if(mime==null||(!mime.startsWith("image/")&&!mime.startsWith("video/")))throw new IOException();
  getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
- prefs.edit().putString("uri",u.toString()).putBoolean("video",mime.startsWith("video/")).apply();refresh();
+ downloads.remember(u,mime.startsWith("video/"));prefs.edit().putString("uri",u.toString()).putString("title",prefs.getString("name:"+u,"Importado")).putBoolean("video",mime.startsWith("video/")).apply();page(false);refresh();
  }catch(Exception ex){toast("Não foi possível abrir este arquivo.");}}
  void applyWallpaper(){try{startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,new ComponentName(this,AuraWallpaper.class)));}catch(Exception e){toast("Selecione Aura Desk em Papéis de parede animados.");}}
  protected void onPause(){super.onPause();video.pause();preview.live=false;}
- protected void onResume(){super.onResume();preview.live=true;preview.invalidate();if(prefs.getBoolean("video",false))video.start();}
+ protected void onResume(){super.onResume();if(downloads.getVisibility()==View.VISIBLE){downloads.reload();return;}preview.live=true;preview.invalidate();if(prefs.getBoolean("video",false))video.start();}
  class Surface extends View {
  Scene scene;boolean live=true;Surface(Context c){super(c);scene=new Scene(c,prefs);}
  protected void onDraw(Canvas c){scene.draw(c,getWidth(),getHeight());if(live)postInvalidateDelayed(scene.delay());}

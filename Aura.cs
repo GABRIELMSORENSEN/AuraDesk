@@ -90,7 +90,7 @@ partial class Aura:SW {
  var brand=Add(head,Row());Add(brand,Label("◒",32,accent));Add(brand,Label("AURA",22,"#FFFFFF"),10).FontWeight=FontWeights.Bold;Add(brand,Label("DESK",22,dim),5);
  var actions=Add(head,Row());actions.HorizontalAlignment=HorizontalAlignment.Right;
  Add(actions,Button("Estúdio",Editor));Add(actions,Button("Playlist e Web",Manager),7);Add(actions,Button("Oficina Steam",Shop),7);
- Add(actions,Button("Atualizar",Scan),8);Add(actions,Button("＋  Importar",Import,true),8);
+ Add(actions,Button("Downloads",Downloads),8);Add(actions,Button("＋  Importar",Import,true),8);
  var layout=Add(main,Row(),0,19);
  var left=Add(layout,new StackPanel{Width=641});
  var screen=Add(left,new Grid{Width=641,Height=326,ClipToBounds=true,Background=Paint(panel)});
@@ -131,7 +131,7 @@ partial class Aura:SW {
  var menu=new Forms.ContextMenu();menu.MenuItems.Add("Abrir Aura Desk",delegate{Open();});menu.MenuItems.Add("Pausar / continuar",delegate{Safe(Pause);});menu.MenuItems.Add("Restaurar Windows",delegate{Safe(Restore);});menu.MenuItems.Add("Sair",delegate{quitting=true;Close();});tray.ContextMenu=menu;tray.DoubleClick+=delegate{Open();};
  Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(!quitting){e.Cancel=true;Hide();}else{timer.Stop();StopMedia();tray.Dispose();}};
  timer.Interval=TimeSpan.FromSeconds(2);timer.Tick+=delegate{Safe(Tick);};timer.Start();
- Loaded+=delegate{Safe(()=>{Scan();if(args.Contains("/demo")){filter.SelectedIndex=2;SelectItem(items[0]);}if(boot||args.Contains("/resume")){if(boot)Hide();if(current!=null&&current.file==pref.last)Apply();}if(args.Contains("/store"))Shop();if(args.Contains("/studio"))Editor();});};
+ Loaded+=delegate{Safe(()=>{Scan();if(args.Contains("/demo")){filter.SelectedIndex=2;SelectItem(items[0]);}if(boot||args.Contains("/resume")){if(boot)Hide();if(current!=null&&current.file==pref.last)Apply();}if(args.Contains("/store"))Shop();if(args.Contains("/downloads"))Downloads();if(args.Contains("/studio"))Editor();});};
  }
  void Open(){Show();WindowState=WindowState.Normal;Activate();SetForegroundWindow(new WindowInteropHelper(this).Handle);}
 
@@ -154,6 +154,7 @@ partial class Aura:SW {
  string path=Path.Combine(sub,"project.json");if(!File.Exists(path))continue;
  var data=js.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));Func<string,string> read=k=>data.ContainsKey(k)?Convert.ToString(data[k]):"";
  string type=read("type").ToLowerInvariant(),file=Local(sub,read("file")),preview=Local(sub,read("preview"));
+ if(type==""&&data.ContainsKey("preset")&&preview!="")type="scene";
  if(type=="video"&&Video(file)||type=="scene"||type=="web"||Photo(file)){
  string kind=type=="video"?"Vídeo":type=="web"?"Web":type=="scene"?"Cena":"Foto";
  if(kind=="Web"&&file=="")continue;items.Add(new Item{name=read("title").Trim(),file=kind=="Cena"?path:file,cover=Photo(file)?file:preview,kind=kind,project=path});}
