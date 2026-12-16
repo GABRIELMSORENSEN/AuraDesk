@@ -1,15 +1,17 @@
 # Aura Desk
 
+[Site de lançamento](https://auradesk-g4t0xx.vercel.app/) · [Como rodar o site](site/README.md)
+
 Papéis de parede animados para Windows e Android. Funciona sem Wallpaper Engine e sem conta Steam.
 
-**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.2.0/AuraDesk-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.2.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
+**[Baixar para Windows x64](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.0/AuraDesk-1.3-Windows-x64.zip)** · **[Baixar APK Android](https://github.com/GABRIELMSORENSEN/AuraDesk/releases/download/v1.3.0/AuraDesk-Android.apk)** · [Versões e downloads](https://github.com/GABRIELMSORENSEN/AuraDesk/releases)
 
 ![Biblioteca do Aura Desk com as quatro paisagens originais](images/windows.png)
 
 ## Primeiros passos no Windows
 
 1. Extraia o ZIP inteiro em uma pasta permanente e abra `AuraDesk.exe`. Mantenha as DLLs ao lado dele.
-2. Escolha uma das quatro paisagens, importe uma foto, GIF, HTML ou vídeo ou arraste o arquivo para a biblioteca.
+2. Escolha uma das paisagens, importe uma foto, GIF, HTML ou vídeo ou arraste o arquivo para a biblioteca.
 3. Clique em **Estúdio** e ajuste partículas, brilho, escala, espelhamento, velocidade, parallax, cor, relógio e visualizador de áudio. Cada item guarda seus próprios ajustes.
 4. Selecione **Salvar cena e aplicar**. A opção **Iniciar com o Windows** registra o aplicativo no login do seu usuário.
 
@@ -25,7 +27,7 @@ Em **Widgets**, o Aura lista os skins instalados no Rainmeter. Selecione um para
 
 O botão **Downloads** no Windows lista os itens já baixados pela Steam. Filtre por vídeo, cena, web ou importados. O filtro **Oficina** também inclui as capas de presets. Use **Atualizar** depois de um download.
 
-1. Abra o Aura Desk 1.2 no Android pelo menos uma vez para criar a pasta do aplicativo.
+1. Abra o Aura Desk 1.3 no Android pelo menos uma vez para criar a pasta do aplicativo.
 2. No Windows, instale o Android SDK Platform Tools e deixe o ADB no PATH ou na pasta padrão do SDK. Conecte o celular via USB com depuração autorizada apenas para o seu PC.
 3. No Windows, clique em **Downloads → Enviar catálogo ao Android**. Isso envia títulos e capas. Para transferir o arquivo completo, selecione um vídeo e clique em **Enviar vídeo**. A opção também aparece no menu de contexto da biblioteca.
 4. No celular, abra **Downloads → Atualizar**. **Oficina** reúne os itens sincronizados, **No celular** mostra os arquivos completos e **Importados** guarda os arquivos escolhidos pelo seletor do Android. Use **＋ Importar** para selecionar vários arquivos já baixados no próprio celular.
@@ -57,7 +59,7 @@ A versão inicial usa uma área panorâmica para os monitores. Não inclui rende
 
 1. Instale o APK. Escolha uma paisagem ou toque em **Importar** para usar uma foto ou vídeo do aparelho.
 2. Para imagens, ajuste chuva, faíscas, neve, relógio, modo noturno e limite de 12, 24, 30 ou 60 FPS. O modo noturno escurece o fundo das 19h às 7h.
-3. Arraste no centro da prévia para mover a imagem e use dois dedos para ajustar o zoom. Deslize na faixa inferior da prévia para trocar de arquivo ou toque em **Anterior** e **Próximo**. **Centralizar** restaura o enquadramento. No fundo aplicado, o arraste depende do repasse de toques pelo launcher.
+3. Arraste no centro da prévia para mover a imagem e use dois dedos para ajustar o zoom. Deslize na faixa inferior da prévia para trocar de arquivo ou toque em **Anterior** e **Próximo**. **Centralizar** restaura o enquadramento. O fundo aplicado não recebe gestos. Para mover novamente, abra o editor e reaplique.
 4. Nos vídeos completos, use o controle de volume, pausa e busca. Escolha **Tela do celular** para conferir o corte vertical, ou **Janela ampla**. Ajuste zoom, posição, velocidade, brilho, saturação, contraste e espelhamento. O modo **Poupar GPU** reduz a frequência de desenho e dá preferência à versão compatível disponível.
 5. Toque em **Aplicar** e confirme no seletor do Android. Para ouvir também na tela inicial do aparelho, marque **Som no fundo** antes de aplicar. O serviço para a reprodução quando o fundo não está visível. Mantenha o arquivo no dispositivo.
 
@@ -72,3 +74,10 @@ Execute `powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1
 Em um PowerShell no Windows x64, execute `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1`. O script verifica os hashes dos pacotes do NuGet e usa o compilador do .NET Framework do Windows. Feche o aplicativo pela bandeja antes de substituir uma versão em execução.
 
 O pacote Windows contém NAudio e WebView2. As licenças e avisos acompanham os binários. Os executáveis do Windows não possuem assinatura Authenticode.
+## Widgets e cores na versão 1.3
+
+No Windows, abra **Widgets → Cores**. Selecione o tom no disco e ajuste o brilho e a opacidade. Ao salvar, o app cria uma cópia do INI original em `%LOCALAPPDATA%/AuraDesk/RainmeterBackup`. **Restaurar** recupera essa cópia inteira. Skins que definem as cores exclusivamente em arquivos externos podem não mudar.
+
+No Android, abra **Widgets**. A primeira página mostra as adaptações de Mond e mnml UI. Use **Mais** e **Nativos** para trocar de página. Toque em uma miniatura para escolher ou remover e arraste na prévia. Abaixo da galeria há tamanho, cor, peso e opacidade por elemento. Aplique pelo seletor do Android.
+
+As 20 composições de relógio e calendário são desenhadas no Android. O app não interpreta scripts do Rainmeter. As fontes das skins não acompanham a distribuição. Para usar as suas, copie os arquivos TTF e OTF licenciados para `Android/data/com.gabrielmsorensen.auradesk/files/Fonts` e reabra o app.

@@ -36,7 +36,7 @@ public class Main extends Activity {
  if(show){video.stopPlayback();preview.live=false;downloads.reload();}else{scroll.scrollTo(0,0);preview.live=true;preview.invalidate();if(prefs.getBoolean("video",false)&&video.src!=null&&!video.live)video.start();}
  }
  protected void onDestroy(){downloads.dismiss();downloads.loader.shutdownNow();video.stopPlayback();super.onDestroy();}
- 
+
  Surface preview;
  Clip video; LinearLayout videoOptions;TextView videoInfo;SeekBar timeline;Button toggle,audio;
  TextView title;
@@ -115,7 +115,7 @@ public class Main extends Activity {
      stroke.setTextSize(dp(11));stroke.setTextAlign(Paint.Align.CENTER);
      stroke.setTextSize(Math.min(dp(11),dp(11)*(w-10)/stroke.measureText(styleName)));c.drawText(styleName,w/2,h-dp(9),stroke);
      if(selected){stroke.setStyle(Paint.Style.STROKE);stroke.setStrokeWidth(dp(2));c.drawRoundRect(3,3,w-3,h-3,dp(12),dp(12),stroke);}
-     
+
      if(widgets.minute>=0)widgets.render(c,w,h-dp(21),id,style,true);postInvalidateDelayed(60000-System.currentTimeMillis()%60000);
     }
    };

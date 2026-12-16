@@ -1,0 +1,501 @@
+@import "@fontsource/anton/latin.css";
+@import "@fontsource-variable/manrope";
+@import "lenis/dist/lenis.css";
+:root {
+  --lime: #befa71;
+  --violet: #b39aff;
+  --bg: #101014;
+  --white: #f8f7fa;
+  --edge: #ffffff38;
+  --pad: max(6vw, (100vw - 1480px)/2);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  font:
+    600 16px "Manrope Variable",
+    sans-serif;
+  color: var(--white);
+}
+a,
+button {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+header,
+footer,
+nav,
+.brand,
+.pill,
+.buttons,
+.demo,
+.eyebrow,
+.caption,
+#baixar {
+  display: flex;
+  align-items: center;
+}
+header,
+footer {
+  justify-content: space-between;
+  padding: 22px var(--pad);
+  gap: 24px;
+  font-size: 14px;
+}
+header {
+  position: absolute;
+  z-index: 4;
+  width: 100%;
+  top: 0;
+}
+.brand {
+  font-size: 24px;
+  letter-spacing: -1.4px;
+  font-weight: 850;
+  gap: 7px;
+}
+nav {
+  gap: 3vw;
+}
+nav a:hover,
+footer a:hover,
+.demo:hover {
+  color: var(--lime);
+}
+.pill,
+button,
+.demo b {
+  border: 1px solid #ffffff66;
+  background: #17171a80;
+  border-radius: 60px;
+}
+.pill {
+  gap: 18px;
+  padding: 0 23px;
+  height: 46px;
+  font-weight: 800;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.pill span {
+  font-size: 22px;
+  font-weight: 500;
+}
+.pill:hover,
+.primary {
+  background: var(--lime);
+  color: var(--bg);
+  border-color: transparent;
+}
+.primary:hover {
+  background: var(--white);
+}
+section {
+  padding: 10vw var(--pad);
+}
+#inicio {
+  display: grid;
+  grid-template-columns: 53% 47%;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: 124px 70px;
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, #0e0e12 0%, #0e0e12db 30%, transparent 83%),
+    linear-gradient(0deg, var(--bg), transparent 24%),
+    url(/ridge.webp) center/cover;
+}
+#inicio:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 42% 54% at 72% 51%,
+    #9762ff40,
+    transparent
+  );
+}
+.eyebrow,
+small,
+.caption {
+  font: 600 12px monospace;
+  letter-spacing: 1.6px;
+}
+.eyebrow,
+small,
+em {
+  color: var(--lime);
+  font-style: normal;
+}
+.eyebrow i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 16px currentColor;
+  margin-right: 12px;
+}
+h1,
+h2,
+.number,
+.marquee {
+  font:
+    400 clamp(72px, min(10.8vw, 17vh), 185px)/1 "Anton",
+    sans-serif;
+  letter-spacing: -0.025em;
+  margin: 0.22em 0;
+}
+p {
+  font-size: clamp(16px, 1.3vw, 21px);
+  color: #dedbe6;
+  line-height: 1.6;
+  max-width: 27em;
+}
+.buttons {
+  gap: 26px;
+  margin-top: 34px;
+  flex-wrap: wrap;
+}
+.buttons .pill {
+  height: 58px;
+  padding: 0 28px;
+}
+.demo {
+  gap: 12px;
+  font-size: 15px;
+}
+.demo b,
+button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 12px;
+}
+.art {
+  position: relative;
+  height: min(72vh, 53vw, 820px);
+  display: grid;
+  place-items: center;
+}
+#model {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+#model img {
+  position: absolute;
+  height: 90%;
+  transform: rotate(11deg);
+  border: 7px solid #0a090e;
+  outline: 2px solid #938f98;
+  border-radius: 14%/7%;
+  box-shadow: 0 35px 60px #0008;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+}
+.orbit {
+  position: absolute;
+  width: 107%;
+  aspect-ratio: 1/0.47;
+  border: 1px solid #d4baff99;
+  transform: rotate(-29deg);
+  border-radius: 100%;
+}
+.orbit:after {
+  content: "✦";
+  position: absolute;
+  left: 7%;
+  top: 8%;
+  font-size: 56px;
+  color: var(--lime);
+  transform: rotate(30deg);
+}
+.caption {
+  position: absolute;
+  top: 104%;
+  gap: 10px;
+  text-transform: uppercase;
+  color: #dedbe6;
+  letter-spacing: 1px;
+}
+.caption u {
+  width: 48px;
+  height: 1px;
+  background: #bbb;
+}
+.caption span {
+  min-width: 80px;
+}
+.caption strong {
+  color: var(--lime);
+}
+button {
+  font-size: 20px;
+  width: 34px;
+  height: 34px;
+}
+button:hover {
+  background: var(--lime);
+  color: var(--bg);
+}
+#experimente {
+  padding-block: 0;
+  display: grid;
+  grid-template-columns: 50% 50%;
+  background: radial-gradient(ellipse 47% 55% at 76% 50%, #332548, transparent);
+}
+.story > div {
+  min-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+h2 {
+  font-size: clamp(58px, 7.3vw, 118px);
+}
+.dock {
+  position: sticky;
+  top: 10vh;
+  height: 80vh;
+  display: grid;
+  place-items: center;
+}
+.marquee {
+  overflow: hidden;
+  background: var(--lime);
+  color: var(--bg);
+  font-size: 7vw;
+  padding: 0.2em 0;
+  transform: skewY(-3deg);
+  margin: 6vw 0;
+}
+.marquee div {
+  width: max-content;
+  white-space: pre;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 1fr;
+  margin-top: 60px;
+}
+article {
+  padding: 32px;
+  background: #1a191f;
+  border: 1px solid var(--edge);
+}
+article img {
+  width: 100%;
+  display: block;
+}
+article p,
+#baixar p {
+  font-size: 15px;
+}
+.number {
+  color: var(--violet);
+  font-size: 130px;
+}
+h3 {
+  font-size: 25px;
+  letter-spacing: -0.8px;
+  margin-bottom: 0;
+}
+#baixar {
+  background:
+    linear-gradient(90deg, var(--bg), #10101480),
+    url(/ridge.webp) center/cover;
+  justify-content: space-between;
+}
+#baixar p {
+  max-width: 38em;
+}
+figure {
+  text-align: center;
+  font-size: 14px;
+}
+figure img {
+  border-radius: 15px;
+  margin-bottom: 10px;
+}
+footer {
+  border-top: 1px solid var(--edge);
+  justify-content: flex-start;
+}
+footer .brand {
+  margin-right: auto;
+}
+@media (max-width: 900px) {
+  nav {
+    display: none;
+  }
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  article:first-child {
+    grid-column: 1/-1;
+  }
+  .buttons {
+    gap: 14px;
+  }
+  .buttons .pill {
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .demo {
+    font-size: 13px;
+  }
+  .caption u {
+    width: 20px;
+  }
+}
+@media (max-width: 730px) {
+  header {
+    padding-block: 14px;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 2px;
+  }
+  header .pill {
+    height: 38px;
+    font-size: 12px;
+    padding: 0 15px;
+    gap: 8px;
+  }
+  #inicio {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: 100px 90px;
+    background:
+      linear-gradient(var(--bg) 20%, #101014b0 49%, transparent 80%, var(--bg)),
+      url(/ridge.webp) 65% bottom/auto 70% no-repeat;
+  }
+  h1 {
+    font-size: min(20.5vw, 120px);
+  }
+  p {
+    font-size: 15px;
+  }
+  .eyebrow,
+  small {
+    font-size: 10px;
+  }
+  .buttons {
+    margin-top: 22px;
+  }
+  .buttons .pill {
+    height: 48px;
+  }
+  .demo {
+    gap: 7px;
+  }
+  .demo b {
+    width: 30px;
+    height: 30px;
+  }
+  .art {
+    height: min(106vw, 490px);
+    margin-top: 24px;
+  }
+  .caption {
+    top: 102%;
+  }
+  #experimente {
+    display: block;
+    position: relative;
+  }
+  .story > div {
+    min-height: 92svh;
+    justify-content: flex-start;
+    padding-top: 7svh;
+  }
+  .dock {
+    position: absolute;
+    inset: 0;
+    display: block;
+    height: 100%;
+    pointer-events: none;
+  }
+  .dock #model {
+    position: sticky;
+    top: 43svh;
+    height: 51svh;
+  }
+  h2 {
+    font-size: min(13vw, 8svh);
+  }
+  .story p {
+    margin: 0;
+    font-size: 14px;
+  }
+  .grid {
+    display: block;
+    margin-top: 30px;
+  }
+  .number {
+    font-size: 72px;
+    margin: 0;
+  }
+  #recursos,
+  #baixar {
+    padding-block: 90px;
+  }
+  figure {
+    display: none;
+  }
+  footer {
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+  }
+  footer .brand {
+    width: 100%;
+  }
+  .marquee {
+    font-size: 12vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+body {
+  overflow-x: clip;
+}
+#inicio {
+  overflow: clip;
+  padding-bottom: 102px;
+}
+.art {
+  height: min(67vh, 53vw, 820px);
+}
+.caption {
+  top: 103%;
+}
+@media (max-width: 730px) {
+  .art {
+    height: min(100vw, 490px);
+  }
+  .dock #model {
+    top: 36svh;
+    height: 50svh;
+  }
+}
