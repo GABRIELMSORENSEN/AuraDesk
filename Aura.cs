@@ -18,6 +18,10 @@ using SW=System.Windows.Window;
 using Path=System.IO.Path;
 using B=System.Windows.Controls.Button;
 
+[assembly: System.Reflection.AssemblyTitle("Aura Desk")]
+[assembly: System.Reflection.AssemblyProduct("Aura Desk")]
+[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
 partial class Aura:SW {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string c,string n);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p,IntPtr after,string c,string n);
@@ -107,7 +111,7 @@ partial class Aura:SW {
  Title="Aura Desk";Width=1070;Height=748;ResizeMode=ResizeMode.CanMinimize;WindowStartupLocation=WindowStartupLocation.CenterScreen;Background=Paint(bg);FontFamily=new FontFamily("Segoe UI");FontSize=13;
  var main=new StackPanel{Margin=new Thickness(26,19,26,12)};Content=new Viewbox{Child=main,Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly};
  var head=Add(main,new Grid{Width=998,Height=42});
- var brand=Add(head,Row());Add(brand,Label("◒",32,accent));Add(brand,Label("AURA",22,"#FFFFFF"),10).FontWeight=FontWeights.Bold;Add(brand,Label("DESK",22,dim),5);
+ var brand=Add(head,Row());Add(brand,new Image{Source=Icon,Width=36,Height=36});Add(brand,Label("AURA",22,"#FFFFFF"),10).FontWeight=FontWeights.Bold;Add(brand,Label("DESK",22,dim),5);
  var actions=Add(head,Row());actions.HorizontalAlignment=HorizontalAlignment.Right;
  Add(actions,Button("Widgets",Widgets));Add(actions,Button("Estúdio",Editor),7);Add(actions,Button("Playlist e Web",Manager),7);Add(actions,Button("Oficina Steam",Shop),7);
  Add(actions,Button("Downloads",Downloads),8);Add(actions,Button("＋  Importar",Import,true),8);
@@ -151,9 +155,11 @@ partial class Aura:SW {
  search.TextChanged+=delegate{page=0;Draw();};filter.SelectionChanged+=delegate{page=0;Draw();};
  still.Click+=delegate{if(current!=null)SelectItem(current);};
  AllowDrop=true;Drop+=delegate(object s,DragEventArgs e){if(e.Data.GetDataPresent(DataFormats.FileDrop))Safe(()=>Include((string[])e.Data.GetData(DataFormats.FileDrop)));};
- tray=new Forms.NotifyIcon{Icon=D.SystemIcons.Application,Text="Aura Desk",Visible=true};
+ var logo=D.Icon.ExtractAssociatedIcon(Forms.Application.ExecutablePath);
+ Icon=Imaging.CreateBitmapSourceFromHIcon(logo.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+ tray=new Forms.NotifyIcon{Icon=logo,Text="Aura Desk",Visible=true};
  var menu=new Forms.ContextMenu();menu.MenuItems.Add("Abrir Aura Desk",delegate{Open();});menu.MenuItems.Add("Pausar / continuar",delegate{Safe(Pause);});menu.MenuItems.Add("Restaurar Windows",delegate{Safe(Restore);});menu.MenuItems.Add("Sair",delegate{quitting=true;Close();});tray.ContextMenu=menu;tray.DoubleClick+=delegate{Open();};
- Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(!quitting){e.Cancel=true;Hide();}else{timer.Stop();StopMedia();tray.Dispose();}};
+ Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(!quitting){e.Cancel=true;Hide();}else{timer.Stop();StopMedia();tray.Dispose();logo.Dispose();}};
  timer.Interval=TimeSpan.FromSeconds(2);timer.Tick+=delegate{Safe(Tick);};timer.Start();
  Loaded+=delegate{Safe(()=>{Scan();if(args.Contains("/demo")){filter.SelectedIndex=2;SelectItem(items[0]);}if(boot||args.Contains("/resume")){if(boot)Hide();if(current!=null&&current.file==pref.last)Apply();}if(args.Contains("/store"))Shop();if(args.Contains("/downloads"))Downloads();if(args.Contains("/widgets"))Widgets();if(args.Contains("/studio"))Editor();});};
  }
@@ -186,7 +192,7 @@ partial class Aura:SW {
  items=items.OrderBy(i=>i.Engine).ThenBy(i=>i.name).ToList();
  foreach(var f in pref.files.Where(File.Exists))AddFile(f);
  foreach(var url in pref.urls)items.Insert(0,new Item{name=new Uri(url).Host,file=url,kind="Web",cover=""});
- Presets(items);
+ Presets(items);var eclipse=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Eclipse.png");if(File.Exists(eclipse))AddFile(eclipse);
  if(items.Count==0)AddFile(Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop","WallPaper","") as string);
  page=0;Draw();if(items.Count>0){var chosen=items.FirstOrDefault(i=>i.file==(current==null?pref.last:current.file))??items[0];page=filter.SelectedIndex==0?items.IndexOf(chosen)/8:0;SelectItem(chosen);}
  }

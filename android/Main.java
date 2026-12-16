@@ -12,7 +12,7 @@ import java.io.*;
 import java.util.*;
 
 public class Main extends Activity {
- static final String[] names={"Horizonte âmbar","Mar de vidro","Órbita violeta","Luar de inverno"};
+ static final String[] names={"Horizonte âmbar","Mar de vidro","Órbita violeta","Luar de inverno","Eclipse"};
  static final int green=0xffb7f476,ink=0xff101216,muted=0xffadb5c1;
  SharedPreferences prefs;
  LinearLayout body,controls,root;
@@ -64,6 +64,8 @@ public class Main extends Activity {
  title=text("",20,Color.WHITE);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(Typeface.DEFAULT_BOLD);body.addView(title,params(36,10));
  stage=new FrameLayout(this);stage.setBackground(shape(0xff232635,18));stage.setClipToOutline(true);
  body.addView(stage,params(202,8));preview=new Surface(this);stage.addView(preview);video=new Clip(this);stage.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+ Widgets.Editor overlay=new Widgets.Editor(this);
+ stage.addView(overlay);sizeStage(true);
  Drag drag=new Drag(prefs);
  stage.setOnTouchListener((v,e)->{
  v.getParent().requestDisallowInterceptTouchEvent(true);
@@ -79,6 +81,46 @@ public class Main extends Activity {
  distribute(gestures,button("Centralizar",false,v->resetPosition()),1);
  distribute(gestures,button("Próximo ›",false,v->cycle(1)),2);
  body.addView(text("Arraste para mover • Pinça para zoom • Deslize na base para trocar",11,muted),params(24,0));
+ label(body,"WIDGETS   /   ARRASTE NA PRÉVIA");
+ LinearLayout picks=row(body,42,0);
+ Widgets widgets=overlay.widgets;
+ for(int i=0;i<3;i++){
+  final int id=i;String k=Widgets.keys[i];
+  CheckBox check=new CheckBox(this);check.setText(Widgets.labels[i]);check.setTextSize(13);
+  check.setChecked(widgets.enabled(i));check.setTextColor(Color.WHITE);
+  if(i==1&&!prefs.contains(k))prefs.edit().putBoolean(k,check.isChecked()).apply();
+  check.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean(k,on).apply();overlay.invalidate();});
+  distribute(picks,check,id);
+ }
+ LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setVisibility(8);
+ body.addView(button("Tamanho, cor e opacidade",false,v->{
+  panel.setVisibility(panel.getVisibility()==0?8:0);
+  scroll.post(()->scroll.smoothScrollTo(0,stage.getTop()));
+ }),params(40,3));body.addView(panel);
+ for(int i=0;i<3;i++){
+  String k=Widgets.keys[i]; final int top=Widgets.tops[i];
+  LinearLayout actions=row(panel,38,8);
+  distribute(actions,text(Widgets.labels[i],14,green),0);
+  distribute(actions,button("Cor",false,v->{prefs.edit().putInt(k+"Color",(prefs.getInt(k+"Color",0)+1)%Widgets.colors.length).apply();overlay.invalidate();}),1);
+  distribute(actions,button("Peso",false,v->{prefs.edit().putBoolean(k+"Bold",!prefs.getBoolean(k+"Bold",false)).apply();overlay.invalidate();}),2);
+  distribute(actions,button("Repor",false,v->{prefs.edit().putInt(k+"X",50).putInt(k+"Y",top).apply();overlay.invalidate();}),3);
+  for(String suffix:new String[]{"Size","Alpha"}){
+   boolean size=suffix.equals("Size");int low=size?50:15;
+   String key=k+suffix,name=size?"Tamanho":"Opacidade";
+   LinearLayout line=row(panel,34,0);TextView tag=text("",12,muted);
+   line.addView(tag,new LinearLayout.LayoutParams(dp(112),-1));
+   SeekBar bar=new SeekBar(this);bar.setMax((size?220:100)-low);
+   int val=prefs.getInt(key,100);bar.setProgress(val-low);tag.setText(name+" "+val+"%");
+   line.addView(bar,new LinearLayout.LayoutParams(0,-1,1));
+   bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+    public void onProgressChanged(SeekBar b,int value,boolean user){
+     prefs.edit().putInt(key,low+value).apply();tag.setText(name+" "+(low+value)+"%");overlay.invalidate();
+    }
+    public void onStartTrackingTouch(SeekBar b){}
+    public void onStopTrackingTouch(SeekBar b){}
+   });
+  }
+ }
  videoOptions=new LinearLayout(this);videoOptions.setOrientation(1);body.addView(videoOptions);
  videoInfo=text("Carregando vídeo…",13,green);videoOptions.addView(videoInfo,params(26,5));
  timeline=new SeekBar(this);videoOptions.addView(timeline,params(27,0));
@@ -89,27 +131,34 @@ public class Main extends Activity {
  distribute(buttons,button("Aplicar",true,v->applyWallpaper()),2);
  adjust("Volume","volume",0,100,18);
  LinearLayout sizing=row(videoOptions,36,5);
- distribute(sizing,button("Tela do celular",false,v->{stage.setLayoutParams(params(320,8));video.portrait=true;video.fitStage();}),0);
- distribute(sizing,button("Janela ampla",false,v->{stage.setLayoutParams(params(202,8));video.portrait=false;video.fitStage();}),1);
+ distribute(sizing,button("Tela do celular",false,v->{sizeStage(true);}),0);
+ distribute(sizing,button("Janela ampla",false,v->{sizeStage(false);}),1);
  LinearLayout flags=row(videoOptions,42,3);
  for(String key:new String[]{"fit","mirror"}){CheckBox c=new CheckBox(this);c.setText(key.equals("fit")?"Ajustar à tela":"Espelhar");c.setTextColor(Color.WHITE);c.setChecked(prefs.getBoolean(key,false));c.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean(key,on).apply());distribute(flags,c,flags.getChildCount());}
  adjust("Zoom","zoom",100,220,100);adjust("Velocidade","tempo",50,150,100);adjust("Brilho","brightness",30,150,100);adjust("Contraste","contrast",40,160,100);adjust("Saturação","saturation",0,200,100);adjust("Posição X","pan",0,100,50);adjust("Posição Y","vertical",0,100,50);
   LinearLayout options=row(videoOptions,42,4);
  for(String key:new String[]{"economy","wallAudio"}){CheckBox c=new CheckBox(this);c.setText(key.equals("economy")?"Poupar GPU":"Som no fundo");c.setTextColor(Color.WHITE);c.setChecked(prefs.getBoolean(key,false));c.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean(key,on).apply());distribute(options,c,options.getChildCount());}
  label(body,"PAISAGENS");LinearLayout tiles=row(body,66,4);
- for(int i=0;i<4;i++){final int j=i;ImageButton tile=new ImageButton(this);tile.setBackground(shape(0xff242932,10));tile.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.setClipToOutline(true);tile.setContentDescription(names[i]);tile.setPadding(0,0,0,0);
- try(InputStream is=getAssets().open("landscape-"+i+".png")){BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=4;tile.setImageBitmap(BitmapFactory.decodeStream(is,null,o));}catch(Exception ignored){}
+ for(int i=0;i<names.length;i++){final int j=i;ImageButton tile=new ImageButton(this);tile.setBackground(shape(0xff242932,10));tile.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.setClipToOutline(true);tile.setContentDescription(names[i]);tile.setPadding(0,0,0,0);
+ try(InputStream is=getAssets().open("landscape-"+i+(i==4?".webp":".png"))){BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=4;tile.setImageBitmap(BitmapFactory.decodeStream(is,null,o));}catch(Exception ignored){}
  tile.setOnClickListener(v->{resetPosition();prefs.edit().putInt("index",j).remove("uri").remove("video").apply();refresh();});distribute(tiles,tile,i);}
  controls=new LinearLayout(this);controls.setOrientation(1);body.addView(controls);
  label(controls,"ATMOSFERA");LinearLayout fx=row(controls,42,4);
  for(int i=0;i<4;i++){final int j=i;effects[i]=button(new String[]{"Limpo","Faíscas","Chuva","Neve"}[i],false,v->{prefs.edit().putInt("fx",j).apply();mark();preview.invalidate();});distribute(fx,effects[i],i);}
  LinearLayout toggles=row(controls,46,8);
- for(String key:new String[]{"clock","night"}){CheckBox c=new CheckBox(this);c.setText(key.equals("clock")?"Relógio e data":"Modo noturno");c.setTextSize(13);c.setTextColor(Color.WHITE);c.setChecked(prefs.getBoolean(key,key.equals("clock")));c.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean(key,on).apply();preview.invalidate();});distribute(toggles,c,toggles.getChildCount());}
+ for(String key:new String[]{"night"}){CheckBox c=new CheckBox(this);c.setText(key.equals("clock")?"Relógio e data":"Modo noturno");c.setTextSize(13);c.setTextColor(Color.WHITE);c.setChecked(prefs.getBoolean(key,key.equals("clock")));c.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean(key,on).apply();preview.invalidate();});distribute(toggles,c,toggles.getChildCount());}
  LinearLayout speed=row(controls,40,0);TextView hz=text("",14,muted);speed.addView(hz,new LinearLayout.LayoutParams(dp(84),-1));SeekBar seek=new SeekBar(this);seek.setMax(3);seek.setProgress(prefs.getInt("speed",1));hz.setText(Scene.fps(prefs)+" FPS");speed.addView(seek,new LinearLayout.LayoutParams(0,-1,1));
  seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int i,boolean user){prefs.edit().putInt("speed",i).apply();hz.setText(Scene.fps(prefs)+" FPS");}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});
  body.addView(button("Definir papel de parede",true,v->applyWallpaper()),params(54,14));
  body.addView(text("O som do fundo é opcional. Pausa fora da tela.",12,muted),params(26,7));
  refresh();
+ }
+ void sizeStage(boolean portrait){
+  LinearLayout.LayoutParams l=params(portrait?340:202,8);
+  android.util.DisplayMetrics dm=new android.util.DisplayMetrics();
+  getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+  if(portrait){l.width=Math.min(dm.widthPixels-dp(40),Math.round(l.height*dm.widthPixels/(float)dm.heightPixels));l.height=Math.round(l.width*dm.heightPixels/(float)dm.widthPixels);l.gravity=Gravity.CENTER_HORIZONTAL;}
+  stage.setLayoutParams(l);
  }
  void adjust(String name,String key,int min,int max,int value){
  LinearLayout line=row(videoOptions,34,2);int val=prefs.getInt(key,value);TextView tag=text(name+"  "+val+"%",12,muted);line.addView(tag,new LinearLayout.LayoutParams(dp(126),-1));
@@ -145,7 +194,7 @@ public class Main extends Activity {
  e.putInt("index",prefs.getInt("index",0));e.putBoolean("compatible",video.compat);e.putBoolean("previewMute",video.muted);
  for(String k:new String[]{"uri","index","clock","night","video","fx","speed","brightness","contrast","saturation","pan","fit","mirror","tempo","zoom","vertical","volume","wallAudio","economy"}){
  Object val=prefs.getAll().get(k);if(val instanceof String)e.putString(k,(String)val);if(val instanceof Integer)e.putInt(k,(Integer)val);if(val instanceof Boolean)e.putBoolean(k,(Boolean)val);}
- e.apply();startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,new ComponentName(this,AuraWallpaper.class)));}catch(Exception e){toast("Selecione Aura Desk em Papéis de parede animados.");}}
+ Widgets.copy(prefs,e);e.apply();startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,new ComponentName(this,AuraWallpaper.class)));}catch(Exception e){toast("Selecione Aura Desk em Papéis de parede animados.");}}
  protected void onPause(){super.onPause();downloads.dismiss();video.stopPlayback();preview.live=false;}
  protected void onResume(){super.onResume();if(downloads.getVisibility()==View.VISIBLE){downloads.reload();return;}preview.live=true;preview.invalidate();if(prefs.getBoolean("video",false)&&!video.live){video.start();toggle.setText("Pausar");}}
  class Surface extends View {
@@ -154,6 +203,7 @@ public class Main extends Activity {
  }
 }
 class Scene{
+ Widgets widgets;
  final Context ctx;final SharedPreferences p;Movie gif;Bitmap image;Paint paint=new Paint(3);float[] dots=new float[210];String time="",date="";long last=-1;
  Scene(Context c,SharedPreferences prefs){ctx=c;p=prefs;Random r=new Random(121);for(int i=0;i<dots.length;i++)dots[i]=r.nextFloat();}
  static int fps(SharedPreferences p){return new int[]{12,24,30,60}[p.getInt("speed",1)];}
@@ -168,7 +218,7 @@ class Scene{
  o.inJustDecodeBounds=false;o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>3000)o.inSampleSize*=2;
  try(InputStream i=ctx.getContentResolver().openInputStream(Uri.parse(uri))){image=BitmapFactory.decodeStream(i,null,o);}
  }catch(Exception ignored){}
- if(image==null)try(InputStream i=ctx.getAssets().open("landscape-"+p.getInt("index",0)+".png")){image=BitmapFactory.decodeStream(i);}catch(Exception ignored){}
+ if(image==null)try(InputStream i=ctx.getAssets().open("landscape-"+p.getInt("index",0)+(p.getInt("index",0)==4?".webp":".png"))){image=BitmapFactory.decodeStream(i);}catch(Exception ignored){}
  }
  void draw(Canvas c,int w,int h){
  c.drawColor(0xff141724);if(image==null||w<1||h<1)return;paint.setAlpha(255);
@@ -181,8 +231,6 @@ class Scene{
  int mode=p.getInt("fx",1);float t=(SystemClock.elapsedRealtime()%1000000)/1000f;
  if(mode!=0)for(int i=0;i<210;i+=3){float z=.3f+.7f*dots[i+2],px=dots[i]*w+(float)Math.sin(i+t)*w*.015f,py=((dots[i+1]+t*z*(mode==2?.52f:mode==1?-.04f:.09f))%1+1)%1*h;
  paint.setColor(mode==1?0xbbffdfae:0xaaffffff);if(mode==2){paint.setStrokeWidth(w*.002f);c.drawLine(px,py,px-w*.007f,py+h*.021f,paint);}else c.drawCircle(px,py,w*.004f*z,paint);}
- if(p.getBoolean("clock",true)){
- long m=System.currentTimeMillis()/60000;if(m!=last){last=m;Date now=new Date();Locale pt=new Locale("pt","BR");time=new java.text.SimpleDateFormat("HH:mm",pt).format(now);date=new java.text.SimpleDateFormat("EEEE, dd MMMM",pt).format(now).toUpperCase(pt);}
- paint.setColor(Color.WHITE);paint.setTextSize(Math.min(w*.139f,h*.21f));paint.setTypeface(Typeface.create("sans-serif-light",0));paint.setShadowLayer(6,0,2,0x88000000);c.drawText(time,w*.078f,h*.28f,paint);paint.setTextSize(Math.min(w*.029f,h*.041f));c.drawText(date,w*.085f,h*.28f+paint.getTextSize()*1.6f,paint);paint.clearShadowLayer();}
+ if(widgets!=null)widgets.draw(c,w,h);
  }
 }

@@ -58,11 +58,42 @@ final class VideoCanvas {
  glUniform2f(u("pan"),(prefs.getInt("pan",50)/100f-.5f)*(1-x),(.5f-prefs.getInt("vertical",50)/100f)*(1-y));
  glUniform3f(u("color"),prefs.getInt("brightness",100)/100f,prefs.getInt("saturation",100)/100f,prefs.getInt("contrast",100)/100f);
  glUniformMatrix4fv(u("tx"),1,false,matrix,0);
- glDrawArrays(GL_TRIANGLE_STRIP,0,4);if(eglSwapBuffers(d,window))rendered++;
+ glDrawArrays(GL_TRIANGLE_STRIP,0,4);if(widgets!=null&&widgets.active())overlay();if(eglSwapBuffers(d,window))rendered++;
  }
+ Widgets widgets;
+ int layer,stamp;
+ Bitmap sheet;
+ long minute=-1;
+ // Textura transparente atualizada uma vez por minuto, sem copiar os quadros de vídeo.
+ void overlay(){
+  if(layer==0){
+   layer=glCreateProgram();
+   int vs=shader(GL_VERTEX_SHADER,"attribute vec2 pos;varying vec2 uv;void main(){gl_Position=vec4(pos,0.,1.);uv=pos*vec2(.5,-.5)+.5;}");
+   int fs=shader(GL_FRAGMENT_SHADER,"precision mediump float;uniform sampler2D img;varying vec2 uv;void main(){gl_FragColor=texture2D(img,uv);}");
+   glAttachShader(layer,vs);glAttachShader(layer,fs);glLinkProgram(layer);glDeleteShader(vs);glDeleteShader(fs);
+   int[] t=new int[1];glGenTextures(1,t,0);stamp=t[0];
+   glBindTexture(GL_TEXTURE_2D,stamp);
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+  }
+  glUseProgram(layer);glBindTexture(GL_TEXTURE_2D,stamp);
+  long now=System.currentTimeMillis()/60000;
+  if(cachedW!=w||cachedH!=h||minute!=now){
+   if(sheet!=null)sheet.recycle();
+   sheet=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+   widgets.draw(new Canvas(sheet),w,h);GLUtils.texImage2D(GL_TEXTURE_2D,0,sheet,0);minute=now;
+   sheet.recycle();sheet=null;cachedW=w;cachedH=h;
+  }
+  int loc=glGetAttribLocation(layer,"pos");glEnableVertexAttribArray(loc);glVertexAttribPointer(loc,2,GL_FLOAT,false,0,quad);
+  glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+  glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisable(GL_BLEND);
+ }
+ int cachedW,cachedH;
  void close(){
  frames.setOnFrameAvailableListener(null);input.release();frames.release();frames=null;
- eglMakeCurrent(d,window,window,ctx);glDeleteProgram(program);glDeleteTextures(1,new int[]{tex},0);
+ eglMakeCurrent(d,window,window,ctx);if(layer!=0){glDeleteProgram(layer);glDeleteTextures(1,new int[]{stamp},0);}glDeleteProgram(program);glDeleteTextures(1,new int[]{tex},0);
  eglMakeCurrent(d,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);eglDestroySurface(d,window);eglDestroyContext(d,ctx);eglTerminate(d);
  }
 }
