@@ -670,3 +670,17 @@ h1 {
     padding-bottom: 80px;
   }
 }
+
+#filme {
+  padding-block: 6vw 2vw;
+}
+#filme video {
+  width: 100%;
+  display: block;
+  max-height: 74svh;
+  aspect-ratio: 16/9;
+  background: black;
+  border-radius: 15px;
+  margin-top: 32px;
+  object-fit: contain;
+}

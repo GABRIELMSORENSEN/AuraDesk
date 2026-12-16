@@ -157,3 +157,9 @@ window.addEventListener("load", () =>
       el.classList.add("fallback");
     }),
 );
+
+$(".demo").addEventListener("click", () =>
+  $("#filme video")
+    .play()
+    .catch(() => {}),
+);
