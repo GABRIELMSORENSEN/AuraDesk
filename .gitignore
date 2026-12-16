@@ -1,0 +1,13 @@
+﻿*.exe
+*.dll
+*.zip
+*.apk
+*.jks
+*.keystore
+*.pfx
+*.pem
+*.env
+view.png
+android/out/
+android/build/
+android/local.properties
